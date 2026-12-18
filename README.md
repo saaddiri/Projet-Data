@@ -81,7 +81,21 @@ jobs/common/              configuration, session Spark, qualité (Great Expectat
 dags/                     DAGs Airflow
 superset/                 dashboard Superset « as code »
 governance/               catalogue OpenMetadata, descriptions, RGPD et sécurité
+tests/                    tests automatiques (pytest) : transformations Spark, cible ML, DAGs
+.github/workflows/ci.yml  intégration continue GitHub Actions (ruff, tests, docker compose config)
 docs/                     cadrage, rapport, présentation
+```
+
+## Tests et intégration continue
+
+12 tests `pytest` vérifient les transformations critiques : conversion des prix et des dates (Silver),
+lecture des messages de l'API (flux temps réel), départements et Corse 2A/2B, construction de la cible
+« hausse dans les 24 h » **sans fuite de données**, et chargement des DAG Airflow.
+À chaque `push` sur GitHub, le workflow `.github/workflows/ci.yml` les relance avec l'analyse statique `ruff`.
+
+Lancer les tests en local, dans l'image de la plateforme (PowerShell) :
+```powershell
+docker compose --profile batch run --rm --no-deps -v ${PWD}/tests:/opt/project/tests:ro --entrypoint bash airflow -c "/opt/spark-venv/bin/pip install -q pytest && /opt/spark-venv/bin/python -m pytest -q -p no:cacheprovider /opt/project/tests --ignore=/opt/project/tests/test_dags.py"
 ```
 
 ## Source des données

@@ -57,4 +57,5 @@ ne peut pas tourner en même temps), OpenMetadata (idem).
 | Que se passe-t-il si Kafka tombe ? | NiFi met les messages en attente (back-pressure) ; le streaming reprend depuis son checkpoint ; Bronze est idempotent. |
 | Comment évitez-vous la fuite de données en ML ? | Variables uniquement sur les événements antérieurs à la photo ; découpage temporel train/test. |
 | Pourquoi l'AUC-PR ? | Classe positive rare (≈ 12 %) : l'AUC-ROC est trop optimiste. |
+| Comment savez-vous que le code est juste ? | 12 tests pytest (prix, dates, cible ML sans fuite, DAGs) relancés par GitHub Actions à chaque push, + 17 attentes Great Expectations sur les données à chaque chargement. |
 | Données personnelles ? | Stations = personnes morales, données publiques ; seuls les comptes utilisateurs sont personnels. |

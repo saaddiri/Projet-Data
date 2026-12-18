@@ -151,26 +151,31 @@ def process_batch(batch: DataFrame, batch_id: int) -> None:
         df.unpersist()
 
 
-raw = (spark.readStream.format("kafka")
-       .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
-       .option("subscribe", KAFKA_TOPIC)
-       .option("startingOffsets", "earliest")
-       .option("failOnDataLoss", "false")
-       .option("maxOffsetsPerTrigger", 60000)
-       .load())
+def main() -> None:
+    raw = (spark.readStream.format("kafka")
+           .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
+           .option("subscribe", KAFKA_TOPIC)
+           .option("startingOffsets", "earliest")
+           .option("failOnDataLoss", "false")
+           .option("maxOffsetsPerTrigger", 60000)
+           .load())
 
-bronze = raw.select(
-    F.col("key").cast("string").alias("kafka_key"),
-    F.col("value").cast("string").alias("payload_json"),
-    "topic", "partition", "offset",
-    F.col("timestamp").alias("kafka_ts"),
-    F.current_timestamp().alias("ingestion_ts"),
-    F.to_date("timestamp").alias("date_ingestion"))
+    bronze = raw.select(
+        F.col("key").cast("string").alias("kafka_key"),
+        F.col("value").cast("string").alias("payload_json"),
+        "topic", "partition", "offset",
+        F.col("timestamp").alias("kafka_ts"),
+        F.current_timestamp().alias("ingestion_ts"),
+        F.to_date("timestamp").alias("date_ingestion"))
 
-query = (bronze.writeStream.foreachBatch(process_batch)
-         .option("checkpointLocation", f"{CHECKPOINTS}/streaming_temps_reel")
-         .trigger(processingTime="30 seconds")
-         .queryName("prix_temps_reel")
-         .start())
-print("Streaming démarré : Kafka → Bronze → Silver → PostgreSQL", flush=True)
-query.awaitTermination()
+    query = (bronze.writeStream.foreachBatch(process_batch)
+             .option("checkpointLocation", f"{CHECKPOINTS}/streaming_temps_reel")
+             .trigger(processingTime="30 seconds")
+             .queryName("prix_temps_reel")
+             .start())
+    print("Streaming démarré : Kafka → Bronze → Silver → PostgreSQL", flush=True)
+    query.awaitTermination()
+
+
+if __name__ == "__main__":
+    main()

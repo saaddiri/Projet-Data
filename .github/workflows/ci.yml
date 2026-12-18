@@ -1,0 +1,55 @@
+# Intégration continue : à chaque push / pull request sur le dépôt GitHub du projet.
+name: CI Observatoire carburants
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  qualite-code:
+    name: Analyse statique (ruff) et Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - name: Erreurs Python (noms indéfinis, imports inutiles, syntaxe)
+        run: ruff check --select F,E9 --target-version py312 jobs dags governance nifi superset tests scripts
+      - name: Validation du docker-compose.yml
+        run: docker compose --env-file .env.example config -q
+
+  tests-spark:
+    name: Tests des transformations Spark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pip install "setuptools<75" -r docker/platform/requirements-spark.txt pytest
+      - run: pytest -q tests --ignore=tests/test_dags.py
+
+  tests-dags:
+    name: Chargement des DAG Airflow
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW_HOME: ${{ github.workspace }}/.airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: >
+          pip install "apache-airflow==2.9.1" psycopg2-binary requests pytest
+          --constraint https://raw.githubusercontent.com/apache/airflow/constraints-2.9.1/constraints-3.12.txt
+      - run: airflow db migrate
+      - run: pytest -q tests/test_dags.py

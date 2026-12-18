@@ -235,6 +235,22 @@ Bonnes pratiques : capteur en mode `reschedule` (ne bloque pas de slot), mode in
 courante et les années manquantes sont retraitées), téléchargement de secours si NiFi est arrêté, branche
 conditionnelle pour l'entraînement, tâches idempotentes (relance sans doublon).
 
+### 10.1 Tests automatiques et intégration continue
+
+Le dépôt contient 12 tests `pytest` (dossier `tests/`) qui vérifient les transformations critiques sur de
+petits jeux de données construits à la main :
+
+| Test | Ce qui est vérifié |
+|------|--------------------|
+| `test_silver` | prix en millièmes convertis en euros, deux formats de date, coordonnées GPS |
+| `test_streaming` | message JSON de l'API → une ligne par carburant, horodatage interprété en heure de Paris |
+| `test_departements` | 96 départements, Corse 2A / 2B déduite du code postal |
+| `test_features` | photo quotidienne, cible « hausse dans les 24 h », **absence de fuite de données** (le prix futur n'est jamais visible à l'instant de la photo) |
+| `test_dags` | les 3 DAG se chargent sans erreur, ordre Bronze → Silver → Gold, branche d'entraînement |
+
+Le workflow GitHub Actions `.github/workflows/ci.yml` relance ces tests à chaque `push`, avec une analyse
+statique (`ruff`) et la validation du fichier Docker Compose.
+
 ## 11. Restitution : Superset et Grafana
 
 **Superset** (dashboard construit par code, `superset/build_dashboard.py`) — 3 onglets, 1 par besoin :
