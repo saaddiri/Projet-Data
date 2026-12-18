@@ -1,0 +1,30 @@
+<section id="ml-probleme" lang="fr">
+<div class="head">
+<p class="eyebrow">Machine learning · Spark MLlib</p>
+<h2>Prévoir la hausse d’un prix dans les 24 heures</h2>
+</div>
+<div class="row4">
+<div class="card rise" style="--i:0">
+<h3>L’unité</h3>
+<p class="small">Une station × un carburant, photographiée chaque jour à 12 h.</p>
+</div>
+<div class="card rise" style="--i:1">
+<h3>La cible</h3>
+<p class="small">1 si le prix augmente dans les 24 heures suivantes, sinon 0.</p>
+</div>
+<div class="card rise" style="--i:2">
+<h3>Les variables</h3>
+<p class="small">16 indicateurs : historique de la station, voisins du département, tendance nationale, jour.</p>
+</div>
+<div class="card rise" style="--i:3">
+<h3>Le protocole</h3>
+<p class="small">Jointure « à date » sans fuite ; les 30 derniers jours servent de test.</p>
+</div>
+</div>
+<div class="row3">
+<div class="stat"><p class="num mid">4,8 M</p><p class="lbl">exemples sur 180 jours, pour Gazole, E10, SP95 et SP98</p></div>
+<div class="stat"><p class="num mid">11,8 %</p><p class="lbl">de hausses seulement : classes déséquilibrées, donc pondérées</p></div>
+<div class="stat"><p class="num mid">AUC-PR</p><p class="lbl">métrique retenue, adaptée aux événements rares</p></div>
+</div>
+<aside>Intervenante : Aicha Elhamaoui. Chaque photo ne voit que les prix connus à son instant : la jointure par intervalles de validité évite toute fuite d’information. Le découpage est temporel, jamais aléatoire, pour simuler l’usage réel.</aside>
+</section>

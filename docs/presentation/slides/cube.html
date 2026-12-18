@@ -1,0 +1,43 @@
+<section id="cube" lang="fr">
+<div class="head">
+<p class="eyebrow">Cube analytique · Spark SQL</p>
+<h2>Un cube pour croiser région, carburant et période</h2>
+</div>
+<div class="row2">
+<div class="col">
+<p>Une seule requête calcule tous les croisements, du niveau national au détail région × carburant × mois.</p>
+<pre class="code">GROUP BY
+  CUBE(région, département, carburant),
+  ROLLUP(année, mois)</pre>
+<div class="stat"><p class="num">57 169</p><p class="lbl">cellules, chacune étiquetée par son niveau (par exemple « région × carburant × année »)</p></div>
+</div>
+<div class="chart">
+<h3>2026 : le gazole prend 26 % sur un an</h3>
+<p class="lbl">Prix moyen annuel, en € par litre</p>
+<div class="bars" style="height:380px" role="img" aria-label="Prix moyen annuel par carburant : Gazole 1,72 en 2024, 1,65 en 2025, 2,08 en 2026 ; E10 1,80, 1,72, 1,95 ; SP98 1,90, 1,82, 2,03">
+<div class="grp">
+<div class="bar"><p class="val">1,72</p><div class="b y24" style="height:275px"></div></div>
+<div class="bar"><p class="val">1,65</p><div class="b y25" style="height:264px"></div></div>
+<div class="bar"><p class="val">2,08</p><div class="b y26" style="height:332px"></div></div>
+</div>
+<div class="grp">
+<div class="bar"><p class="val">1,80</p><div class="b y24" style="height:288px"></div></div>
+<div class="bar"><p class="val">1,72</p><div class="b y25" style="height:274px"></div></div>
+<div class="bar"><p class="val">1,95</p><div class="b y26" style="height:312px"></div></div>
+</div>
+<div class="grp">
+<div class="bar"><p class="val">1,90</p><div class="b y24" style="height:304px"></div></div>
+<div class="bar"><p class="val">1,82</p><div class="b y25" style="height:291px"></div></div>
+<div class="bar"><p class="val">2,03</p><div class="b y26" style="height:325px"></div></div>
+</div>
+</div>
+<div class="xlabels"><p class="xl">Gazole</p><p class="xl">E10</p><p class="xl">SP98</p></div>
+<div class="legend">
+<div class="key"><div class="sw y24"></div><p class="lbl">2024</p></div>
+<div class="key"><div class="sw y25"></div><p class="lbl">2025</p></div>
+<div class="key"><div class="sw y26"></div><p class="lbl">2026</p></div>
+</div>
+</div>
+</div>
+<aside>Intervenante : Sara Naim. Moyennes issues du cube (niveau carburant × année). Gazole : 1,720 en 2024, 1,650 en 2025, 2,076 en 2026, soit +25,9 % entre 2025 et 2026. Le cube alimente l’onglet « Analyse historique » de Superset.</aside>
+</section>

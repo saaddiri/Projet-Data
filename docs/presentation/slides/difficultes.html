@@ -1,0 +1,25 @@
+<section id="difficultes" lang="fr">
+<div class="head">
+<p class="eyebrow">Difficultés rencontrées</p>
+<h2>Quatre obstacles, quatre solutions</h2>
+</div>
+<div class="row2">
+<div class="card rise" style="--i:0">
+<h3>Des heures faussement universelles</h3>
+<p class="small">L’API marque « +00:00 » des heures qui sont en réalité celles de Paris : lecture en heure locale, vérifiée sur les données.</p>
+</div>
+<div class="card rise" style="--i:1">
+<h3>8 Go de mémoire pour 15 services</h3>
+<p class="small">Profils Docker Compose : chaque groupe de services ne démarre que lorsqu’il sert.</p>
+</div>
+<div class="card rise" style="--i:2">
+<h3>Des versions incompatibles</h3>
+<p class="small">Spark, Great Expectations et MLflow dans un environnement Python isolé, aux versions épinglées.</p>
+</div>
+<div class="card rise" style="--i:3">
+<h3>Des hausses rares</h3>
+<p class="small">12 % d’exemples positifs : pondération des classes, et AUC-PR plutôt que l’exactitude, trompeuse ici.</p>
+</div>
+</div>
+<aside>Chacun présente la difficulté de son périmètre. Exemple pour les versions : PySpark 3.5 a besoin de distutils, absent de Python 3.12 ; MLflow 2.19 ne fonctionne pas avec SQLAlchemy 2.1.</aside>
+</section>

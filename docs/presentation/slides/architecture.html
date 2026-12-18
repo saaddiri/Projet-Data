@@ -1,0 +1,50 @@
+<section id="architecture" lang="fr">
+<div class="head">
+<p class="eyebrow">Architecture Lambda</p>
+<h2>Deux couches qui se rejoignent dans un même lakehouse</h2>
+</div>
+<div class="diagram">
+<div class="lane">
+<p class="lane-label">Couche vitesse</p>
+<div class="node"><p class="nt">API temps réel</p><p class="ns">≈ 9 850 stations</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node"><p class="nt">NiFi</p><p class="ns">toutes les 10 min</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node"><p class="nt">Kafka</p><p class="ns">3 partitions, 7 jours</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node"><p class="nt">Spark Streaming</p><p class="ns">micro-lots de 30 s</p></div>
+</div>
+<div class="lane">
+<p class="lane-label">Couche batch</p>
+<div class="node"><p class="nt">Archives XML</p><p class="ns">2024 → 2026, 1,1 Go</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node"><p class="nt">NiFi</p><p class="ns">téléchargement</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node"><p class="nt">Atterrissage</p><p class="ns">fichiers bruts</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node"><p class="nt">Spark batch</p><p class="ns">chaque nuit, 5 h 30</p></div>
+</div>
+<div class="down"><x-shape kind="arrow-down" class="arrd"></x-shape></div>
+<div class="band">
+<div class="node"><p class="nt">Superset · Grafana</p><p class="ns">métier · supervision</p></div>
+<x-shape kind="arrow-left" class="arr"></x-shape>
+<div class="node"><p class="nt">PostgreSQL</p><p class="ns">entrepôt de service</p></div>
+<x-shape kind="arrow-left" class="arr"></x-shape>
+<div class="lake">
+<p class="nt">Delta Lake</p>
+<div class="layers">
+<p class="pill bronze">Bronze</p><p class="sep">→</p>
+<p class="pill silver">Silver</p><p class="sep">→</p>
+<p class="pill gold">Gold + cube + ML</p>
+</div>
+</div>
+</div>
+</div>
+<div class="chips">
+<p class="chip">Airflow orchestre</p>
+<p class="chip">Great Expectations contrôle</p>
+<p class="chip">MLflow versionne les modèles</p>
+<p class="chip">OpenMetadata documente</p>
+</div>
+<aside>Intervenant : [ton nom]. La couche vitesse sert le « maintenant », la couche batch garantit un historique complet et corrigé. Les deux écrivent dans Delta Lake ; la vue de service unit l’historique et le temps réel en supprimant les doublons. Tout tourne dans Docker Compose.</aside>
+</section>

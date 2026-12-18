@@ -1,0 +1,20 @@
+<section id="stack" lang="fr">
+<div class="head">
+<p class="eyebrow">Technologies</p>
+<h2>Chaque brique du cahier des charges a sa place</h2>
+</div>
+<table>
+<tr><th style="width:20%">Étape</th><th style="width:30%">Technologie</th><th style="width:50%">Rôle dans l’observatoire</th></tr>
+<tr><td>Ingestion</td><td>Apache NiFi 1.28</td><td>API toutes les 10 min + archives annuelles</td></tr>
+<tr><td>Messagerie</td><td>Kafka (mode KRaft)</td><td>Topic à 3 partitions, rétention 7 jours</td></tr>
+<tr><td>Traitement</td><td>Spark 3.5 batch + streaming</td><td>Nettoyage, agrégats, cube, variables ML</td></tr>
+<tr><td>Stockage</td><td>Delta Lake 3.3</td><td>Bronze / Silver / Gold, MERGE, écritures idempotentes</td></tr>
+<tr><td>Qualité</td><td>Great Expectations 1.5</td><td>17 attentes, quarantaine des anomalies</td></tr>
+<tr><td>Machine learning</td><td>Spark MLlib + MLflow 2.19</td><td>3 modèles comparés, registre, alias « production »</td></tr>
+<tr><td>Orchestration</td><td>Airflow 2.9</td><td>3 DAG : quotidien, horaire, hebdomadaire</td></tr>
+<tr><td>Restitution</td><td>Superset 4.1 · Grafana 11.4</td><td>Tableau de bord métier · supervision temps réel</td></tr>
+<tr><td>Gouvernance</td><td>OpenMetadata 2.1</td><td>Catalogue, lignage, tags RGPD</td></tr>
+<tr><td>Déploiement</td><td>Docker Compose · Git</td><td>Profils par usage, ports limités à la machine locale</td></tr>
+</table>
+<aside>Intervenant : [ton nom]. Insister sur le fait que chaque technologie demandée est réellement utilisée et vérifiée, pas seulement installée. Les profils Docker Compose permettent de faire tourner l’ensemble sur un poste de 8 Go.</aside>
+</section>

@@ -1,0 +1,24 @@
+<section id="ingestion" lang="fr">
+<div class="head">
+<p class="eyebrow">Ingestion · NiFi et Kafka</p>
+<h2>Une ingestion continue et rejouable</h2>
+</div>
+<div class="row2">
+<div class="col">
+<div class="card tight rise" style="--i:0;flex:1">
+<h3>Flux temps réel</h3>
+<p class="small">NiFi interroge l’API toutes les 10 min, découpe la réponse par station et publie dans Kafka (clé = station, gzip, accusé de tous les réplicas).</p>
+</div>
+<div class="card tight rise" style="--i:1;flex:1">
+<h3>Flux historique</h3>
+<p class="small">Liste des années, téléchargement des archives XML, décompression, dépôt en zone d’atterrissage. Déclenché chaque nuit par Airflow.</p>
+</div>
+</div>
+<div class="panel rise" style="--i:2">
+<div class="stat"><p class="num mid">9 847</p><p class="lbl">messages publiés à chaque interrogation, répartis sur 3 partitions</p></div>
+<div class="stat"><p class="num mid">67 341 prix</p><p class="lbl">traités par le premier micro-lot Spark, en 61 secondes</p></div>
+<div class="stat"><p class="num mid">7 jours</p><p class="lbl">de rétention Kafka : le flux peut être rejoué après une panne</p></div>
+</div>
+</div>
+<aside>Intervenant : [ton nom]. Le flux NiFi est déployé par script via l’API REST de NiFi : il est reproductible. Côté Spark, chaque micro-lot écrit en Bronze de façon idempotente, détecte les changements de prix et met à jour l’entrepôt en MERGE.</aside>
+</section>

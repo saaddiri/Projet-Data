@@ -5,24 +5,6 @@ Trinôme : [ton nom] · Sara NAIM · Aicha ELHAMAOUI
 
 ---
 
-## Sommaire
-1. Introduction et besoins métier
-2. Sources de données
-3. Architecture Lambda et choix technologiques
-4. Environnement Docker Compose
-5. Ingestion : NiFi et Kafka
-6. Lakehouse Delta : couches Bronze, Silver, Gold
-7. Qualité des données avec Great Expectations
-8. Cube analytique Spark SQL
-9. Machine learning : prévision des hausses à 24 h
-10. Orchestration avec Airflow
-11. Restitution : Superset et Grafana
-12. Gouvernance : OpenMetadata, sécurité, RGPD
-13. Difficultés rencontrées et solutions
-14. Bilan et perspectives
-
----
-
 ## 1. Introduction et besoins métier
 
 Le prix des carburants varie fortement d'une station à l'autre et d'un jour à l'autre. Les stations françaises
@@ -206,7 +188,34 @@ l'instant t) est réalisée en éclatant chaque intervalle de validité d'un pri
 
 ### 9.4 Résultats (MLflow, expérience `observatoire_hausse_prix_24h`)
 
-<!-- RESULTATS_ML -->
+Jeu de test : 815 415 photos (30 derniers jours), dont **5,7 % de hausses** — une prédiction au hasard aurait
+donc une AUC-PR ≈ 0,057.
+
+| Modèle | AUC-ROC | AUC-PR | Précision | Rappel | F1 | Exactitude |
+|--------|---------|--------|-----------|--------|----|------------|
+| Régression logistique (référence) | 0,796 | 0,184 | 20,8 % | 38,4 % | 0,270 | 88,1 % |
+| **Forêt aléatoire (60 arbres, profondeur 10)** | **0,839** | **0,228** | **20,9 %** | **61,4 %** | **0,312** | 84,5 % |
+| Gradient boosting (40 itérations, profondeur 6) | 0,835 | 0,216 | 19,6 % | 62,3 % | 0,298 | 83,2 % |
+
+**Modèle retenu : forêt aléatoire** (meilleure AUC-PR), soit **4 fois mieux que le hasard**. Elle détecte
+61 % des hausses réelles ; une alerte sur cinq correspond à une vraie hausse. Pour un automobiliste, c'est
+un bon compromis : une fausse alerte coûte peu (faire le plein un peu plus tôt), une hausse manquée coûte plus.
+
+Matrice de confusion (test) : VP = 28 617 · FP = 108 429 · FN = 18 017 · VN = 660 352.
+
+Variables les plus importantes (forêt aléatoire) :
+
+| Rang | Variable | Importance | Interprétation |
+|------|----------|------------|----------------|
+| 1 | nb_hausses_7j | 0,186 | une station qui augmente souvent continue d'augmenter |
+| 2 | pct_hausses_nat_24h | 0,150 | les hausses arrivent par « vagues » nationales |
+| 3 | jour_semaine | 0,113 | les hausses se concentrent sur certains jours |
+| 4 | nb_hausses_30j | 0,086 | comportement de la station sur le mois |
+| 5 | pct_hausses_dept_24h | 0,064 | contagion locale entre stations concurrentes |
+| 6 | rang_pct_dept | 0,056 | une station moins chère que ses voisines a plus de marge pour monter |
+
+Limites : le modèle ne connaît pas les causes externes (cours du pétrole, taxes) ; il apprend uniquement
+les dynamiques observées dans les prix.
 
 ### 9.5 Mise en production
 Le meilleur modèle est enregistré dans le **registre MLflow** (`prevision_hausse_prix_24h`, alias

@@ -1,0 +1,45 @@
+<section id="orchestration" lang="fr">
+<div class="head">
+<p class="eyebrow">Orchestration · Airflow</p>
+<h2>Chaque nuit, la chaîne complète en dix étapes</h2>
+</div>
+<div class="steps">
+<div class="srow" style="align-items:stretch">
+<p class="step">1 · Vérifier les sources</p>
+<x-shape kind="arrow-right" class="arr" style="align-self:center"></x-shape>
+<p class="step">2 · Déclencher NiFi</p>
+<x-shape kind="arrow-right" class="arr" style="align-self:center"></x-shape>
+<p class="step">3 · Attendre les fichiers</p>
+<x-shape kind="arrow-right" class="arr" style="align-self:center"></x-shape>
+<p class="step">4 · Bronze</p>
+<x-shape kind="arrow-right" class="arr" style="align-self:center"></x-shape>
+<p class="step">5 · Silver et qualité</p>
+</div>
+<div class="srow" style="align-items:stretch">
+<p class="step">6 · Gold et cube</p>
+<x-shape kind="arrow-right" class="arr" style="align-self:center"></x-shape>
+<p class="step">7 · Variables ML</p>
+<x-shape kind="arrow-right" class="arr" style="align-self:center"></x-shape>
+<p class="step step-k">8 · Le lundi : réentraîner</p>
+<x-shape kind="arrow-right" class="arr" style="align-self:center"></x-shape>
+<p class="step">9 · Prédire</p>
+<x-shape kind="arrow-right" class="arr" style="align-self:center"></x-shape>
+<p class="step">10 · Cataloguer dans OpenMetadata</p>
+</div>
+</div>
+<div class="row3">
+<div class="card tight rise" style="--i:0">
+<h3>Batch · 5 h 30</h3>
+<p class="small">Mode incrémental : seule l’année en cours est retraitée.</p>
+</div>
+<div class="card tight rise" style="--i:1">
+<h3>Prévision · chaque heure</h3>
+<p class="small">Vérifie que le flux date de moins de 30 min, puis prédit.</p>
+</div>
+<div class="card tight rise" style="--i:2">
+<h3>Maintenance · dimanche</h3>
+<p class="small">OPTIMIZE et VACUUM des tables Delta, 7 jours conservés.</p>
+</div>
+</div>
+<aside>Intervenant : [ton nom]. L’étape 8 est une branche : le modèle n’est réentraîné que le lundi, ou si aucun modèle n’existe encore ; sinon on passe directement à la prédiction. Si OpenMetadata est arrêté, l’étape 10 est sautée sans faire échouer la chaîne.</aside>
+</section>

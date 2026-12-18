@@ -1,0 +1,28 @@
+<section id="medaillon" lang="fr">
+<div class="head">
+<p class="eyebrow">Lakehouse Delta</p>
+<h2>Trois couches, du brut à l’analyse</h2>
+</div>
+<div class="row3">
+<div class="card rise" style="--i:0">
+<div style="display:flex"><p class="pill bronze">Bronze</p></div>
+<p class="num mid">15,2 M</p>
+<p class="lbl"><b>lignes brutes</b> (archives 2024 → 2026) et flux Kafka</p>
+<p class="small">Données telles que reçues, partitionnées par année, réécriture ciblée d’une seule année.</p>
+</div>
+<div class="card rise" style="--i:1">
+<div style="display:flex"><p class="pill silver">Silver</p></div>
+<p class="num mid">15,1 M</p>
+<p class="lbl"><b>prix typés, contrôlés, sans doublon</b></p>
+<p class="small">15 109 stations rattachées à leur département et région ; anomalies mises en quarantaine.</p>
+</div>
+<div class="card rise" style="--i:2">
+<div style="display:flex"><p class="pill gold">Gold</p></div>
+<p class="num mid">13,1 M</p>
+<p class="lbl"><b>prix journaliers</b> en modèle en étoile</p>
+<p class="small">Cube, prix actuels, évolution nationale, prédictions : 7 tables publiées dans PostgreSQL.</p>
+</div>
+</div>
+<p>La vue de service Lambda unit l’historique et le temps réel, puis supprime les doublons : le tableau de bord voit une seule série continue.</p>
+<aside>Intervenante : Sara Naim. Bronze : 4,59 M lignes en 2024, 5,30 M en 2025, 5,26 M en 2026. Silver : 15 142 205 prix. Gold : fait_prix_jour (13 088 425 lignes), dimensions station, carburant et temps.</aside>
+</section>
