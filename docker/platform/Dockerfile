@@ -31,3 +31,8 @@ RUN /opt/spark-venv/bin/python /tmp/fetch_jars.py \
 
 ENV PATH="/home/airflow/.local/bin:${PATH}" \
     PYTHONPATH=/opt/project/jobs
+
+# PySpark 3.5 importe « distutils » (supprimé de Python 3.12) : fourni par setuptools.
+# Télémétrie Great Expectations désactivée (confidentialité + pas d'accès sortant inutile).
+RUN /opt/spark-venv/bin/pip install --no-cache-dir "setuptools<75"
+ENV GX_ANALYTICS_ENABLED=False
