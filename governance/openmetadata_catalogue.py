@@ -35,7 +35,10 @@ def api(method, path, ok=(200, 201), **kw):
     r = S.request(method, OM + path, timeout=60, **kw)
     if r.status_code not in ok:
         raise RuntimeError(f"{method} {path} -> {r.status_code} {r.text[:300]}")
-    return r.json() if r.text else {}
+    try:
+        return r.json() if r.text else {}
+    except ValueError:  # certaines réponses (ex. changement de mot de passe) sont du texte brut
+        return {"message": r.text}
 
 
 def b64(s):
