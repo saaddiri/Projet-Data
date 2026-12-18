@@ -24,3 +24,11 @@ def test_chaine_batch_ordre(dagbag):
     assert dag.get_task("gold_cube").upstream_task_ids == {"silver_qualite"}
     assert {"ml_entrainement", "pas_d_entrainement"} == dag.get_task("reentrainer_ou_non").downstream_task_ids
     assert dag.max_active_runs == 1
+
+
+def test_jobs_spark_dans_le_pool(dagbag):
+    """Les jobs Spark partagent un pool à 1 place : jamais deux JVM Spark en même temps (mémoire)."""
+    for dag in dagbag.dags.values():
+        for t in dag.tasks:
+            if "spark-submit" in str(getattr(t, "bash_command", "")):
+                assert t.pool == "spark", f"{dag.dag_id}.{t.task_id} hors du pool spark"

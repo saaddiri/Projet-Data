@@ -26,7 +26,10 @@ LAKEHOUSE = os.environ.get("LAKEHOUSE", "/data/lakehouse")
 API_URL = ("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
            "prix-des-carburants-en-france-flux-instantane-v2/records?limit=1")
 ANNUEL_URL = "https://donnees.roulez-eco.fr/opendata/annee/{}"
-SPARK = ("/opt/spark-venv/bin/spark-submit --master local[3] --driver-memory 2500m "
+# Un seul job Spark à la fois dans le conteneur Airflow (pool « spark » à 1 place, créé au démarrage).
+# Mémoire : 2 Go de tas + hors tas plafonné ≈ 2,8 Go, sous la limite de 3,5 Go du conteneur (Airflow ≈ 0,3 Go).
+SPARK = ("/opt/spark-venv/bin/spark-submit --master local[2] --driver-memory 2g "
+         "--conf spark.driver.extraJavaOptions=-XX:MaxDirectMemorySize=384m "
          "--conf spark.ui.enabled=false /opt/project/jobs/")
 MODELE = "prevision_hausse_prix_24h"
 
@@ -128,16 +131,16 @@ with DAG(
     t_nifi = PythonOperator(task_id="declencher_nifi_historique", python_callable=declencher_nifi_historique)
     t_landing = PythonSensor(task_id="attendre_landing", python_callable=landing_prete,
                              poke_interval=30, timeout=1800, mode="reschedule")
-    t_bronze = BashOperator(task_id="bronze", bash_command=SPARK + "bronze_historique.py --incremental")
-    t_silver = BashOperator(task_id="silver_qualite", bash_command=SPARK + "silver.py --incremental")
-    t_gold = BashOperator(task_id="gold_cube", bash_command=SPARK + "gold.py",
+    t_bronze = BashOperator(task_id="bronze", pool="spark", bash_command=SPARK + "bronze_historique.py --incremental")
+    t_silver = BashOperator(task_id="silver_qualite", pool="spark", bash_command=SPARK + "silver.py --incremental")
+    t_gold = BashOperator(task_id="gold_cube", pool="spark", bash_command=SPARK + "gold.py",
                           execution_timeout=timedelta(hours=1, minutes=30))
-    t_features = BashOperator(task_id="features_ml", bash_command=SPARK + "features_ml.py 180")
+    t_features = BashOperator(task_id="features_ml", pool="spark", bash_command=SPARK + "features_ml.py 180")
     t_branche = BranchPythonOperator(task_id="reentrainer_ou_non", python_callable=choisir_entrainement)
-    t_train = BashOperator(task_id="ml_entrainement", bash_command=SPARK + "ml_train.py",
+    t_train = BashOperator(task_id="ml_entrainement", pool="spark", bash_command=SPARK + "ml_train.py",
                            execution_timeout=timedelta(hours=2))
     t_skip = EmptyOperator(task_id="pas_d_entrainement")
-    t_predict = BashOperator(task_id="ml_prediction", bash_command=SPARK + "ml_predict.py",
+    t_predict = BashOperator(task_id="ml_prediction", pool="spark", bash_command=SPARK + "ml_predict.py",
                              trigger_rule="none_failed_min_one_success")
     t_om_check = PythonOperator(task_id="catalogue_disponible", python_callable=catalogue_disponible)
     t_om = BashOperator(task_id="catalogue_openmetadata",

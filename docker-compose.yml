@@ -219,7 +219,7 @@ services:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
-    command: ["bash", "-c", "airflow scheduler & exec airflow webserver"]
+    command: ["bash", "-c", "airflow pools set spark 1 'Un seul job Spark a la fois (memoire du conteneur)' >/dev/null; airflow scheduler & exec airflow webserver"]
     environment:
       <<: *platform-env
       AIRFLOW__CORE__EXECUTOR: LocalExecutor

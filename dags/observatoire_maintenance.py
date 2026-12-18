@@ -18,6 +18,7 @@ with DAG(
     tags=["observatoire", "maintenance"],
     doc_md=__doc__,
 ) as dag:
-    BashOperator(task_id="optimize_vacuum",
-                 bash_command="/opt/spark-venv/bin/spark-submit --master local[3] --driver-memory 2g "
+    BashOperator(task_id="optimize_vacuum", pool="spark",
+                 bash_command="/opt/spark-venv/bin/spark-submit --master local[2] --driver-memory 2g "
+                              "--conf spark.driver.extraJavaOptions=-XX:MaxDirectMemorySize=384m "
                               "--conf spark.ui.enabled=false /opt/project/jobs/maintenance_delta.py")

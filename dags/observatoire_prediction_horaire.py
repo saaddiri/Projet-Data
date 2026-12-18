@@ -12,7 +12,10 @@ from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.operators.python import PythonOperator
 
-SPARK = ("/opt/spark-venv/bin/spark-submit --master local[3] --driver-memory 2g "
+# Un seul job Spark à la fois dans le conteneur Airflow (pool « spark » à 1 place, créé au démarrage).
+# Mémoire : 2 Go de tas + hors tas plafonné ≈ 2,8 Go, sous la limite de 3,5 Go du conteneur (Airflow ≈ 0,3 Go).
+SPARK = ("/opt/spark-venv/bin/spark-submit --master local[2] --driver-memory 2g "
+         "--conf spark.driver.extraJavaOptions=-XX:MaxDirectMemorySize=384m "
          "--conf spark.ui.enabled=false /opt/project/jobs/")
 
 
@@ -40,6 +43,6 @@ with DAG(
     doc_md=__doc__,
 ) as dag:
     fraicheur = PythonOperator(task_id="fraicheur_temps_reel", python_callable=verifier_fraicheur_temps_reel)
-    prediction = BashOperator(task_id="ml_prediction", bash_command=SPARK + "ml_predict.py",
+    prediction = BashOperator(task_id="ml_prediction", pool="spark", bash_command=SPARK + "ml_predict.py",
                               trigger_rule="all_done")
     fraicheur >> prediction
