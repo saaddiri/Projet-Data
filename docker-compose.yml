@@ -280,7 +280,8 @@ services:
 
   # ----------------------------------------------------------- restitution ---
   superset:
-    image: apache/superset:4.1.2
+    image: fuel/superset:4.1.2
+    build: ./docker/superset
     profiles: ["viz", "demo"]
     restart: unless-stopped
     depends_on:

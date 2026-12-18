@@ -138,7 +138,7 @@ def main():
         "adhoc_filters": [filtre("maj_ts > now() - interval '2 days'")], "table_timestamp_format": "%d/%m %H:%M"})
     charts["carte_prix"] = graphique("Prix moyen par département", ds_rt_dep, "country_map", {
         "select_country": "france", "entity": "iso", "metric": prix_moy, "number_format": ",.3f",
-        "linear_color_scheme": "schemeRdYlGn", "adhoc_filters": []})
+        "linear_color_scheme": "oranges", "adhoc_filters": []})  # plus foncé = plus cher
     charts["regions"] = graphique("Prix moyen par région et carburant", ds_rt, "echarts_timeseries_bar", {
         "x_axis": "region", "metrics": [prix_moy], "groupby": ["carburant"], "orientation": "horizontal",
         "row_limit": 1000, "show_legend": True, "y_axis_bounds": [1.5, None], **fmt})
@@ -240,7 +240,10 @@ def main():
         {"id": "NATIVE_FILTER-carburant", "name": "Carburant", "filterType": "filter_select",
          "type": "NATIVE_FILTER", "targets": [{"datasetId": ds_rt, "column": {"name": "carburant"}}],
          "controlValues": {"multiSelect": True, "enableEmptyFilter": False, "searchAllOptions": False},
-         "defaultDataMask": {"filterState": {}, "extraFormData": {}}, "cascadeParentIds": [],
+         # Gazole par défaut : un classement « moins cher » n'a de sens que pour un carburant donné
+         "defaultDataMask": {"filterState": {"value": ["Gazole"]},
+                             "extraFormData": {"filters": [{"col": "carburant", "op": "IN", "val": ["Gazole"]}]}},
+         "cascadeParentIds": [],
          "scope": {"rootPath": ["ROOT_ID"], "excluded": [c for c in tous if c in (
              charts["kpi_Gazole"], charts["kpi_E10"], charts["kpi_SP98"], charts["pivot"], charts["depts"],
              charts["ecart"])]}, "description": "Filtrer par carburant"},
@@ -251,11 +254,12 @@ def main():
          "scope": {"rootPath": ["ROOT_ID"], "excluded": sans_region + [charts["mensuel"], charts["ecart"]]},
          "description": "Filtrer par région"},
     ]
-    meta = {"native_filter_configuration": filtres, "color_scheme": "supersetColors",
+    # Pas de « color_scheme » global : il remplacerait le dégradé des cartes par des couleurs catégorielles
+    meta = {"native_filter_configuration": filtres,
             "refresh_frequency": 600, "timed_refresh_immune_slices": [], "expanded_slices": {},
             "label_colors": {}, "shared_label_colors": {}, "cross_filters_enabled": True}
 
-    gamma = next((r["id"] for r in api("GET", "dashboard/related/roles")["result"] if r["text"] == "Gamma"), None)
+    gamma = next((r["value"] for r in api("GET", "dashboard/related/roles")["result"] if r["text"] == "Gamma"), None)
     dash = api("POST", "dashboard/", json={
         "dashboard_title": "Observatoire des prix des carburants", "slug": SLUG, "published": True,
         "position_json": json.dumps(pos), "json_metadata": json.dumps(meta),
