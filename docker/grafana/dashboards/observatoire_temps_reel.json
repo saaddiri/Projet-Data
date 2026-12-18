@@ -1,0 +1,493 @@
+{
+ "uid": "observatoire-temps-reel",
+ "title": "Observatoire carburants — Suivi temps réel",
+ "tags": [
+  "observatoire"
+ ],
+ "timezone": "browser",
+ "refresh": "1m",
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "schemaVersion": 39,
+ "editable": false,
+ "templating": {
+  "list": [
+   {
+    "name": "carburant",
+    "label": "Carburant",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "dwh-postgres"
+    },
+    "query": "SELECT DISTINCT carburant FROM rt.prix_actuels ORDER BY 1",
+    "current": {
+     "text": "Gazole",
+     "value": "Gazole"
+    },
+    "refresh": 1
+   },
+   {
+    "name": "departement",
+    "label": "Département",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "dwh-postgres"
+    },
+    "query": "SELECT 'Tous' UNION ALL (SELECT DISTINCT departement FROM rt.prix_actuels WHERE departement IS NOT NULL ORDER BY 1)",
+    "current": {
+     "text": "Tous",
+     "value": "Tous"
+    },
+    "refresh": 1
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Dernier micro-batch (min)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT round(EXTRACT(EPOCH FROM now()-max(traite_le))/60,1) AS minutes FROM monitoring.streaming_batches"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "m",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 15
+       },
+       {
+        "color": "red",
+        "value": 30
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": 2,
+   "title": "Stations actives",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(DISTINCT station_id) AS stations FROM rt.prix_actuels WHERE maj_ts > now() - interval '7 days'"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Hausses (24 h)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) AS hausses FROM rt.changements_prix WHERE sens='hausse' AND detecte_le > now()-interval '24 hours'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "red"
+     }
+    }
+   }
+  },
+  {
+   "id": 4,
+   "title": "Baisses (24 h)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) AS baisses FROM rt.changements_prix WHERE sens='baisse' AND detecte_le > now()-interval '24 hours'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "green"
+     }
+    }
+   }
+  },
+  {
+   "id": 5,
+   "title": "Prix moyen $carburant (€/L)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT round(avg(prix)::numeric,3) AS prix FROM rt.prix_actuels WHERE carburant = '$carburant' AND ('$departement' = 'Tous' OR departement = '$departement') AND maj_ts > now()-interval '7 days'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyEUR",
+     "decimals": 3
+    }
+   }
+  },
+  {
+   "id": 6,
+   "title": "Latence Kafka moyenne (s)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT round(avg(latence_kafka_s)::numeric,1) AS secondes FROM monitoring.streaming_batches WHERE traite_le > now()-interval '1 hour'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "title": "Où faire le plein maintenant ? — 15 stations les moins chères ($carburant, $departement)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT prix AS \"Prix €/L\", ville AS \"Ville\", adresse AS \"Adresse\", departement AS \"Département\", to_char(maj_ts,'DD/MM HH24:MI') AS \"Mis à jour\" FROM rt.prix_actuels WHERE carburant = '$carburant' AND ('$departement' = 'Tous' OR departement = '$departement') AND maj_ts > now()-interval '2 days' ORDER BY prix, maj_ts DESC LIMIT 15"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Carte des prix ($carburant)",
+   "type": "geomap",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT latitude, longitude, prix, ville FROM rt.prix_actuels WHERE carburant = '$carburant' AND ('$departement' = 'Tous' OR departement = '$departement') AND maj_ts > now()-interval '2 days' AND latitude BETWEEN 41 AND 52"
+    }
+   ],
+   "options": {
+    "view": {
+     "id": "coords",
+     "lat": 46.6,
+     "lon": 2.4,
+     "zoom": 5
+    },
+    "controls": {
+     "showZoom": true
+    },
+    "layers": [
+     {
+      "type": "markers",
+      "name": "Stations",
+      "config": {
+       "showLegend": true,
+       "style": {
+        "size": {
+         "fixed": 3
+        },
+        "color": {
+         "field": "prix"
+        },
+        "opacity": 0.8
+       }
+      },
+      "location": {
+       "mode": "coords",
+       "latitude": "latitude",
+       "longitude": "longitude"
+      }
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-GrYlRd"
+     },
+     "unit": "currencyEUR",
+     "decimals": 3
+    }
+   }
+  },
+  {
+   "id": 9,
+   "title": "Prix moyen national par carburant (temps réel)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT mesure_ts AS time, carburant, prix_moyen FROM rt.prix_moyens_national WHERE $__timeFilter(mesure_ts) ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyEUR",
+     "decimals": 3
+    }
+   }
+  },
+  {
+   "id": 10,
+   "title": "Flux : messages et changements par micro-batch",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT traite_le AS time, nb_messages AS messages, nb_changements AS changements, nb_quarantaine AS quarantaine FROM monitoring.streaming_batches WHERE $__timeFilter(traite_le) ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 60
+     }
+    }
+   }
+  },
+  {
+   "id": 11,
+   "title": "Derniers changements de prix détectés",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT to_char(maj_ts,'DD/MM HH24:MI') AS \"Heure\", carburant AS \"Carburant\", ville AS \"Ville\", departement AS \"Département\", ancien_prix AS \"Ancien\", nouveau_prix AS \"Nouveau\", variation AS \"Δ €\", sens AS \"Sens\" FROM rt.changements_prix ORDER BY detecte_le DESC, maj_ts DESC LIMIT 50"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "title": "Contrôles qualité Great Expectations (dernière exécution par table)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "dwh-postgres"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 22,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "dwh-postgres"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT DISTINCT ON (table_controlee, attente, colonne) table_controlee AS \"Table\", attente AS \"Attente\", colonne AS \"Colonne\", CASE WHEN succes THEN 'OK' ELSE 'ÉCHEC' END AS \"Résultat\", nb_anomalies AS \"Anomalies\", to_char(controle_le,'DD/MM HH24:MI') AS \"Date\" FROM monitoring.qualite_resultats ORDER BY table_controlee, attente, colonne, controle_le DESC"
+    }
+   ]
+  }
+ ]
+}

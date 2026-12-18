@@ -34,5 +34,6 @@ ENV PATH="/home/airflow/.local/bin:${PATH}" \
 
 # PySpark 3.5 importe « distutils » (supprimé de Python 3.12) : fourni par setuptools.
 # Télémétrie Great Expectations désactivée (confidentialité + pas d'accès sortant inutile).
-RUN /opt/spark-venv/bin/pip install --no-cache-dir "setuptools<75"
+# MLflow 2.19 est incompatible avec SQLAlchemy 2.1 : version fixée en 2.0.x.
+RUN /opt/spark-venv/bin/pip install --no-cache-dir "setuptools<75" "sqlalchemy>=2.0,<2.1"
 ENV GX_ANALYTICS_ENABLED=False

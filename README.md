@@ -1,0 +1,89 @@
+# Observatoire des prix des carburants en temps réel
+
+Plateforme décisionnelle Big Data (architecture **Lambda**) sur les prix des carburants en France.
+Projet Processus Décisionnel Big Data — EMSI — 2026-2027 — trinôme : [ton nom], Sara NAIM, Aicha ELHAMAOUI.
+
+- **Où faire le plein au meilleur prix maintenant ?** → prix temps réel (toutes les 10 min)
+- **Le prix d'une station va-t-il augmenter dans les 24 h ?** → modèle Spark MLlib suivi dans MLflow
+- **Comment les prix évoluent-ils depuis 2024 ?** → cube Spark SQL (région × département × carburant × temps)
+
+## Architecture
+
+```
+ API Opendatasoft ──NiFi (10 min)──► Kafka ──► Spark Structured Streaming ─┐        CHEMIN TEMPS RÉEL
+                                                                            ▼
+                                                     Delta Lake : BRONZE → SILVER → GOLD ──► PostgreSQL (dwh)
+                                                                            ▲                 ├─► Superset (métier)
+ Archives XML 2024→ ──NiFi──► landing ──► Spark batch ──────────────────────┘                 └─► Grafana (temps réel)
+                                                                                                    CHEMIN BATCH
+ Great Expectations (qualité) · Spark MLlib + MLflow (ML) · Airflow (orchestration) · OpenMetadata (catalogue)
+```
+
+| Couche | Tables Delta (`/data/lakehouse`) |
+|--------|----------------------------------|
+| Bronze | `prix_historique` (15 M relevés XML), `prix_temps_reel` (messages Kafka bruts) |
+| Silver | `prix`, `prix_temps_reel`, `prix_actuels_rt`, `stations`, `quarantaine_prix` |
+| Gold   | `dim_station`, `dim_carburant`, `dim_temps`, `fait_prix_jour`, `cube_prix`, `prix_actuels`, `features_hausse_24h`, `predictions_hausse_24h`… |
+
+## Prérequis
+- Docker Desktop (8 Go de mémoire minimum alloués, 10 Go recommandés), ~25 Go de disque.
+- Copier `.env.example` en `.env` et remplacer les mots de passe.
+
+## Démarrage
+
+La machine ne permet pas de lancer les 13 services à la fois : ils sont regroupés en **profils**.
+
+```powershell
+docker compose build                                                     # image plateforme (≈ 15 min la 1re fois)
+docker compose --profile ingestion --profile streaming up -d             # temps réel : NiFi, Kafka, Spark, Grafana
+docker compose --profile batch up -d                                     # Airflow + MLflow
+docker compose --profile viz up -d                                       # Superset + Grafana
+docker compose --profile governance up -d                                # OpenMetadata (+ Elasticsearch)
+docker compose --profile demo up -d                                      # démonstration temps réel complète
+```
+
+Le flux NiFi est déployé automatiquement (`nifi-init`). Pour le redéployer : `python nifi/deploy_flow.py --force`.
+
+## Interfaces (identifiants dans `.env`)
+
+| Service | URL | Rôle |
+|---------|-----|------|
+| NiFi | http://localhost:8091/nifi | Ingestion (flux temps réel + historique) |
+| Spark UI (streaming) | http://localhost:4040 | Suivi du job de streaming |
+| Airflow | http://localhost:8080 | Orchestration (3 DAGs) |
+| MLflow | http://localhost:5000 | Expériences et registre de modèles |
+| Superset | http://localhost:8088 | Dashboard métier (3 onglets) |
+| Grafana | http://localhost:3000 | Suivi temps réel |
+| OpenMetadata | http://localhost:8585 | Catalogue, lignage, glossaire (`admin@open-metadata.org`) |
+| PostgreSQL | localhost:5433 | Entrepôt de service `dwh` |
+
+## Chaîne batch (DAG Airflow `observatoire_chaine_batch`, tous les jours à 5 h 30)
+
+`verifier_sources → declencher_nifi_historique → attendre_landing → bronze → silver_qualite → gold_cube
+→ features_ml → (lundi) ml_entrainement → ml_prediction → catalogue_openmetadata`
+
+Autres DAGs : `observatoire_prediction_horaire` (prédictions chaque heure + contrôle de fraîcheur du flux),
+`observatoire_maintenance` (OPTIMIZE / VACUUM hebdomadaires).
+
+Exécuter un job à la main (PowerShell) :
+```powershell
+docker compose --profile batch run --rm --no-deps --entrypoint bash airflow -c "/opt/spark-venv/bin/spark-submit --driver-memory 2500m /opt/project/jobs/gold.py"
+```
+
+## Arborescence
+
+```
+docker-compose.yml        plateforme complète (profils)
+docker/                   image plateforme, init PostgreSQL, config Superset / Grafana
+nifi/deploy_flow.py       flux NiFi « as code » (API REST)
+jobs/                     jobs Spark : streaming, bronze, silver, gold, features, ML, maintenance
+jobs/common/              configuration, session Spark, qualité (Great Expectations), variables ML
+dags/                     DAGs Airflow
+superset/                 dashboard Superset « as code »
+governance/               catalogue OpenMetadata, descriptions, RGPD et sécurité
+docs/                     cadrage, rapport, présentation
+```
+
+## Source des données
+Ministère de l'Économie — [prix-carburants.gouv.fr](https://www.prix-carburants.gouv.fr/rubrique/opendata/) —
+Licence Ouverte / Open Licence v2.0 (Etalab).

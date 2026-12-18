@@ -147,7 +147,8 @@ services:
     ports:
       - "127.0.0.1:8091:8080"
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/nifi-api/system-diagnostics >/dev/null"]
+      # NiFi écoute sur le nom d'hôte du conteneur, pas sur localhost
+      test: ["CMD-SHELL", "curl -sf http://$$(hostname):8080/nifi-api/system-diagnostics >/dev/null"]
       interval: 20s
       timeout: 10s
       retries: 20
@@ -237,12 +238,15 @@ services:
       _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER}
       _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
       NIFI_API: http://nifi:8080/nifi-api
+      OM_ADMIN_PASSWORD: ${OM_ADMIN_PASSWORD}
+      DWH_READER_PASSWORD: ${DWH_READER_PASSWORD}
     volumes:
       - lakehouse:/data/lakehouse
       - landing:/data/landing
       - ./jobs:/opt/project/jobs:ro
       - ./quality:/opt/project/quality:ro
       - ./dags:/opt/airflow/dags
+      - ./governance:/opt/project/governance:ro
       - airflow_logs:/opt/airflow/logs
     ports:
       - "127.0.0.1:8080:8080"
@@ -288,6 +292,7 @@ services:
       SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD}
       SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER}
       SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD}
+      SUPERSET_ANALYSTE_PASSWORD: ${SUPERSET_ANALYSTE_PASSWORD}
       DWH_READER_PASSWORD: ${DWH_READER_PASSWORD}
       SUPERSET_CONFIG_PATH: /app/docker/superset_config.py
       TZ: Europe/Paris
