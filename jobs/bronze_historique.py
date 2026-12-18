@@ -3,8 +3,10 @@ CHEMIN BATCH — Couche BRONZE : archives annuelles XML (déposées par NiFi dan
 → Delta Lake bronze/prix_historique (1 ligne par relevé de prix, valeurs brutes en texte).
 
 Usage : spark-submit bronze_historique.py [annee ...]     (par défaut : toutes les années présentes)
+        spark-submit bronze_historique.py --incremental    (année en cours + années absentes de Bronze)
 Chaque année est réécrite de façon atomique (replaceWhere) : relancer le job ne crée pas de doublon.
 """
+import datetime
 import glob
 import os
 import sys
@@ -13,7 +15,7 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from common.config import BRONZE_PRIX_HISTORIQUE, LANDING
-from common.spark import get_spark
+from common.spark import delta_exists, get_spark
 
 # Schéma explicite (évite une inférence coûteuse sur ~1 Go de XML)
 PDV_SCHEMA = T.StructType([
@@ -37,8 +39,17 @@ PDV_SCHEMA = T.StructType([
 def main(annees):
     spark = get_spark("observatoire-bronze-historique", shuffle_partitions=8)
     base = f"{LANDING}/historique"
-    if not annees:
-        annees = sorted(d.split("=")[1] for d in os.listdir(base) if d.startswith("annee="))
+    disponibles = sorted(d.split("=")[1] for d in os.listdir(base) if d.startswith("annee="))
+    if annees == ["--incremental"]:
+        deja = set()
+        if delta_exists(spark, BRONZE_PRIX_HISTORIQUE):
+            deja = {str(r.annee) for r in spark.read.format("delta").load(BRONZE_PRIX_HISTORIQUE)
+                    .select("annee").distinct().collect()}
+        courante = str(datetime.date.today().year)
+        annees = [a for a in disponibles if a == courante or a not in deja]
+        print(f"Mode incrémental : années à (re)traiter = {annees}", flush=True)
+    elif not annees:
+        annees = disponibles
     for annee in annees:
         fichiers = glob.glob(f"{base}/annee={annee}/*.xml")
         if not fichiers:

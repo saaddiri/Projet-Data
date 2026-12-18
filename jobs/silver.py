@@ -10,7 +10,9 @@ Bronze bronze/prix_historique
   → silver/stations          (référentiel des stations enrichi département / région)
 
 Usage : spark-submit silver.py [annee ...]   (par défaut : toutes les années de Bronze)
+        spark-submit silver.py --incremental   (année en cours + années absentes de Silver)
 """
+import datetime
 import sys
 
 import great_expectations as gx
@@ -47,6 +49,14 @@ def typer(bronze):
 def main(annees):
     spark = get_spark("observatoire-silver", shuffle_partitions=16)
     bronze = spark.read.format("delta").load(BRONZE_PRIX_HISTORIQUE)
+    if annees == ["--incremental"]:
+        dispo = {r.annee for r in bronze.select("annee").distinct().collect()}
+        deja = set()
+        if delta_exists(spark, SILVER_PRIX):
+            deja = {r.annee for r in spark.read.format("delta").load(SILVER_PRIX).select("annee").distinct().collect()}
+        courante = datetime.date.today().year
+        annees = sorted(a for a in dispo if a == courante or a not in deja)
+        print(f"Mode incrémental : années à (re)traiter = {annees}", flush=True)
     if annees:
         bronze = bronze.where(F.col("annee").isin([int(a) for a in annees]))
     else:
