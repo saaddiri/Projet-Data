@@ -29,6 +29,7 @@ EXPERIENCE = "observatoire_hausse_prix_24h"
 MODELE = "prevision_hausse_prix_24h"
 CIBLE = "hausse_24h"
 MAX_TRAIN = int(os.environ.get("ML_MAX_TRAIN", "1200000"))
+PIP_MODELE = ["pyspark==3.5.5", "mlflow==2.19.0"]
 
 
 def metriques(pred):
@@ -104,8 +105,10 @@ def main():
                              key=lambda x: -x[1])
                 mlflow.log_dict(dict(imp), "importance_variables.json")
                 print("   importance :", ", ".join(f"{n}={v:.3f}" for n, v in imp[:6]))
+            # pip_requirements explicites : sinon MLflow « devine » les dépendances en rechargeant le modèle
+            # dans un 2e processus, donc une 2e JVM Spark -> dépassement mémoire du conteneur Airflow.
             mlflow.spark.log_model(pipeline, "modele", registered_model_name=MODELE,
-                                   dfs_tmpdir=tempfile.mkdtemp())
+                                   dfs_tmpdir=tempfile.mkdtemp(), pip_requirements=PIP_MODELE)
             resultats[nom] = (m, run.info.run_id, pipeline)
             print(f"[{nom}] " + " | ".join(f"{k}={v:.4f}" for k, v in m.items()), flush=True)
 
