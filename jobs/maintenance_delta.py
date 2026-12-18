@@ -19,4 +19,9 @@ for couche in ("bronze", "silver", "gold", "monitoring"):
         r = t.optimize().executeCompaction().select("metrics.numFilesAdded", "metrics.numFilesRemoved").first()
         t.vacuum(168)
         print(f"{couche}/{nom:28} fichiers compactés : -{r.numFilesRemoved} / +{r.numFilesAdded}", flush=True)
+        # libérer les journaux Delta et le cache entre deux tables : sans cela la mémoire du driver
+        # grossit table après table et le conteneur Airflow finit par être tué (OOM)
+        spark.catalog.clearCache()
+        spark._jvm.org.apache.spark.sql.delta.DeltaLog.clearCache()
+        spark._jvm.System.gc()
 spark.stop()

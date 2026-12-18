@@ -30,6 +30,7 @@ x-platform-env: &platform-env
   DWH_PASSWORD: ${DWH_PASSWORD}
   MLFLOW_TRACKING_URI: http://mlflow:5000
   PYTHONPATH: /opt/project/jobs
+  MALLOC_ARENA_MAX: "2"            # limite la fragmentation mémoire native de la JVM Spark
 
 x-platform-volumes: &platform-volumes
   - lakehouse:/data/lakehouse

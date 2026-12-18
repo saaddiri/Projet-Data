@@ -13,6 +13,9 @@ from pyspark.sql import functions as F
 CARBURANTS_ML = ["Gazole", "E10", "SP98", "SP95"]
 MAX_ANCIENNETE_J = 15          # au-delà, la station est considérée inactive pour ce carburant
 SEUIL_HAUSSE = 0.0005          # 0,05 centime : en dessous, ce n'est pas une hausse
+PRECHAUFFAGE_J = 31            # jours de photos calculés AVANT la période demandée, puis écartés :
+                               # les fenêtres glissantes (7 j, 30 j, tendances) voient ainsi le même
+                               # historique à l'entraînement (180 jours) et en production (1 jour)
 
 FEATURES_NUM = [
     "prix", "variation_derniere", "heures_depuis_maj", "nb_changements_7j", "nb_hausses_7j",
@@ -33,9 +36,11 @@ def construire(evenements: DataFrame, stations: DataFrame, date_debut: str, date
     stations   : station_id, code_departement, type_route
     """
     snap = lambda d: F.expr(f"cast({d} as timestamp) + INTERVAL {heure} HOURS")  # noqa: E731
+    debut_demande = date_debut
+    date_debut = F.date_sub(F.lit(date_debut), PRECHAUFFAGE_J)
     w = Window.partitionBy("station_id", "carburant").orderBy("maj_ts")
     ev = (evenements.where(F.col("carburant").isin(CARBURANTS_ML))
-          .where(F.col("maj_ts") >= F.date_sub(F.lit(date_debut), 45))
+          .where(F.col("maj_ts") >= F.date_sub(date_debut, MAX_ANCIENNETE_J))
           .withColumn("prix_prec", F.lag("prix").over(w))
           .withColumn("suivant_ts", F.lead("maj_ts").over(w))
           .withColumn("est_hausse", (F.col("prix") > F.col("prix_prec") + SEUIL_HAUSSE).cast("int"))
@@ -51,7 +56,7 @@ def construire(evenements: DataFrame, stations: DataFrame, date_debut: str, date
     grille = (ev.withColumn("fin_ts", fin_ts).withColumn("d_fin", F.to_date("fin_ts"))
               .withColumn("dernier_j", F.when(snap("d_fin") < F.col("fin_ts"), F.col("d_fin"))
                           .otherwise(F.date_sub("d_fin", 1)))
-              .withColumn("premier_j", F.greatest("d_connu", F.lit(date_debut).cast("date")))
+              .withColumn("premier_j", F.greatest("d_connu", date_debut))
               .withColumn("dernier_j", F.least("dernier_j", F.lit(date_fin).cast("date")))
               .where(F.col("premier_j") <= F.col("dernier_j"))
               .withColumn("date", F.explode(F.sequence("premier_j", "dernier_j")))
@@ -113,4 +118,4 @@ def construire(evenements: DataFrame, stations: DataFrame, date_debut: str, date
     cols = ["station_id", "carburant", "code_departement", "date", "snap_ts", "maj_ts"] + FEATURES_NUM
     if avec_cible:
         cols.append("hausse_24h")
-    return g.select(*cols)
+    return g.where(F.col("date") >= F.lit(debut_demande).cast("date")).select(*cols)

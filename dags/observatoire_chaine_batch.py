@@ -29,7 +29,7 @@ ANNUEL_URL = "https://donnees.roulez-eco.fr/opendata/annee/{}"
 # Un seul job Spark à la fois dans le conteneur Airflow (pool « spark » à 1 place, créé au démarrage).
 # Mémoire : 2 Go de tas + hors tas plafonné ≈ 2,8 Go, sous la limite de 3,5 Go du conteneur (Airflow ≈ 0,3 Go).
 SPARK = ("/opt/spark-venv/bin/spark-submit --master local[2] --driver-memory 2g "
-         "--conf spark.driver.extraJavaOptions=-XX:MaxDirectMemorySize=384m "
+         "--conf 'spark.driver.extraJavaOptions=-XX:MaxDirectMemorySize=384m -XX:MaxMetaspaceSize=384m' "
          "--conf spark.ui.enabled=false /opt/project/jobs/")
 MODELE = "prevision_hausse_prix_24h"
 
@@ -121,6 +121,7 @@ with DAG(
     start_date=pendulum.datetime(2026, 12, 1, tz="Europe/Paris"),
     schedule="30 5 * * *",
     catchup=False,
+    is_paused_upon_creation=False,   # actif dès le premier démarrage
     max_active_runs=1,
     default_args=default_args,
     params={"forcer_entrainement": False},

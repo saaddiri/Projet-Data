@@ -32,3 +32,9 @@ def test_jobs_spark_dans_le_pool(dagbag):
         for t in dag.tasks:
             if "spark-submit" in str(getattr(t, "bash_command", "")):
                 assert t.pool == "spark", f"{dag.dag_id}.{t.task_id} hors du pool spark"
+
+
+def test_dags_actifs_a_la_creation(dagbag):
+    """Sur une installation neuve, les 3 DAG doivent tourner sans intervention manuelle."""
+    for dag in dagbag.dags.values():
+        assert dag.is_paused_upon_creation is False, dag.dag_id
