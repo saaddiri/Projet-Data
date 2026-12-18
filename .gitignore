@@ -1,0 +1,22 @@
+# Secrets (ne jamais versionner)
+.env
+*.key
+# Données locales
+data/
+landing/
+*.zip
+*.xml
+mlruns/
+spark-warehouse/
+metastore_db/
+derby.log
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
