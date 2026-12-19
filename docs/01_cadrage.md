@@ -61,9 +61,9 @@ Carburants : Gazole (1), SP95 (2), E85 (3), GPLc (4), E10 (5), SP98 (6).
 
 | Membre | Volet (cahier des charges) | Contenu |
 |--------|---------------------------|------------------------------|
-| **Saad DIRI** | Ingestion, lakehouse et qualité | NiFi, Kafka, Spark Streaming, Bronze et Silver, Great Expectations |
-| **Aicha ELHAMAOUI** | Analytics et ML | Gold, cube Spark SQL, variables, Spark MLlib, MLflow |
-| **Sara NAIM** | Orchestration, visualisation et gouvernance | Airflow, Superset, Grafana, OpenMetadata, sécurité, RGPD |
+| **Saad DIRI** | Ingestion, lakehouse et qualité | NiFi, Kafka, Spark Streaming, tables Bronze et Silver, Great Expectations |
+| **Aicha ELHAMAOUI** | Analytics et ML | Gold, cube Spark SQL, réconciliation Lambda, variables, Spark MLlib, MLflow |
+| **Sara NAIM** | Orchestration, visualisation et gouvernance | Airflow, maintenance Delta, Superset, Grafana, OpenMetadata, comptes PostgreSQL, RGPD |
 | **Tous** | Commun | Cadrage, environnement Docker, rapport, présentation, démonstration |
 
 Chaque membre doit savoir expliquer **toute** la chaîne lors de la soutenance, et en détail sa propre partie.

@@ -30,9 +30,9 @@ Répartition des rôles dans le trinôme :
 
 | Membre | Volet | Contenu |
 |--------|-------|---------|
-| Saad DIRI | Ingestion, lakehouse et qualité | NiFi, Kafka, Spark Streaming, Bronze et Silver, Great Expectations |
-| Aicha ELHAMAOUI | Analytics et ML | Gold, cube Spark SQL, variables, Spark MLlib, MLflow |
-| Sara NAIM | Orchestration, visualisation et gouvernance | Airflow, Superset, Grafana, OpenMetadata, sécurité, RGPD |
+| Saad DIRI | Ingestion, lakehouse et qualité | NiFi, Kafka, Spark Streaming, tables Bronze et Silver, Great Expectations |
+| Aicha ELHAMAOUI | Analytics et ML | Gold, cube Spark SQL, réconciliation Lambda, variables, Spark MLlib, MLflow |
+| Sara NAIM | Orchestration, visualisation et gouvernance | Airflow, maintenance Delta, Superset, Grafana, OpenMetadata, comptes PostgreSQL, RGPD |
 
 ## 2. Sources de données
 

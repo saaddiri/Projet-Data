@@ -39,6 +39,10 @@ docker compose --profile governance up -d                                # OpenM
 docker compose --profile demo up -d                                      # démonstration temps réel complète
 ```
 
+Sous Windows, `scripts\1_Demarrer.cmd` lance les écrans principaux et les ouvre quand ils sont prêts, `scripts\2_Catalogue.cmd`
+bascule vers OpenMetadata et `scripts\3_Arreter.cmd` arrête tout (double-clic). Au tout premier lancement, les tables sont vides :
+déclencher une fois le DAG `observatoire_chaine_batch` dans Airflow, qui télécharge l'historique et entraîne le modèle.
+
 Le flux NiFi est déployé automatiquement (`nifi-init`). Pour le redéployer : `python nifi/deploy_flow.py --force`.
 
 ## Interfaces (identifiants dans `.env`)
@@ -80,6 +84,7 @@ superset/                 dashboard Superset « as code »
 governance/               catalogue OpenMetadata, descriptions, RGPD et sécurité
 tests/                    tests automatiques (pytest) : transformations Spark, cible ML, DAGs
 .github/workflows/ci.yml  intégration continue GitHub Actions (ruff, tests, docker compose config)
+scripts/demarrer.ps1      lancement, bascule vers le catalogue et arrêt (voir Démarrage)
 scripts/jeu_de_donnees.py télécharge l'historique complet ou régénère l'échantillon
 jeu_de_donnees/           échantillon réel : 100 stations (XML, CSV) et 100 messages de l'API (JSON)
 docs/                     cadrage, rapport, présentation

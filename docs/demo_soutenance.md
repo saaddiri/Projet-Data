@@ -6,14 +6,12 @@
 ## 0. Préparation (avant la soutenance)
 
 ```powershell
-docker compose --profile demo up -d                 # NiFi, Kafka, streaming, Superset, Grafana
-docker compose --profile ml up -d                   # MLflow
-docker compose ps                                   # tout doit être "Up" / "healthy"
+scripts\1_Demarrer.cmd     # NiFi, Kafka, Spark, Airflow, MLflow, Superset, Grafana : ouvre les onglets quand ils sont prêts
+scripts\2_Catalogue.cmd    # OpenMetadata (met les autres écrans en pause, faute de mémoire)
 ```
-Ouvrir les onglets du navigateur : NiFi, Grafana, Superset, MLflow, Airflow (captures d'écran si Airflow
-ne peut pas tourner en même temps), OpenMetadata (idem).
+Ces fichiers se lancent aussi d'un double-clic. Se connecter à chaque écran avant de commencer.
 
-## 1. Le besoin (1 min) — Saad Diri
+## 1. Le besoin (1 min) — Sara
 - Deux questions : où faire le plein au meilleur prix maintenant ? Le prix va-t-il augmenter dans les 24 h ?
 - Données publiques : ~9 850 stations, prix déclarés à chaque changement, historique depuis 2024 (15 M de relevés).
 
@@ -21,31 +19,31 @@ ne peut pas tourner en même temps), OpenMetadata (idem).
 - Schéma du README : chemin temps réel (NiFi → Kafka → Spark Streaming) + chemin batch (XML → Spark) → Delta → PostgreSQL.
 - `docker compose config --profiles` : 7 profils pour tenir dans 8 Go.
 
-## 3. Ingestion en direct (2 min) — Saad Diri
+## 3. Ingestion en direct (1 min 30) — Saad Diri
 - **NiFi** (http://localhost:8091/nifi) : ouvrir « 1. Temps reel » → montrer InvokeHTTP (10 min), SplitJson,
   PublishKafka ; compteurs In/Out ≈ 9 847 par cycle. Ouvrir « 2. Historique ».
 - **Kafka** : `docker exec fuel-kafka-1 kafka-run-class org.apache.kafka.tools.GetOffsetShell --bootstrap-server localhost:9092 --topic prix-carburants-temps-reel`
 - **Spark UI** (http://localhost:4040) → onglet Structured Streaming : débit, durée des micro-batchs.
 
-## 4. Lakehouse et qualité (2 min) — Saad Diri
+## 4. Lakehouse et qualité (1 min 30) — Saad Diri
 - Couches Bronze / Silver / Gold (README) ; montrer `jobs/silver.py` (quarantaine + Great Expectations).
 - Grafana → panneau « Contrôles qualité Great Expectations » : règles du batch et du flux (`bronze_prix_temps_reel`), avec leur résultat.
+
+## 5. Réconciliation, cube et machine learning (4 min) — Aicha
 - **Réconciliation Lambda** (demandée par le cahier des charges) :
   `docker exec fuel-postgres-1 sh -c 'psql -U "$POSTGRES_USER" -d dwh -x -c "select * from monitoring.reconciliation_lambda order by calcule_le desc limit 1"'`
-
-## 5. Machine learning (2 min) — Aicha
 - **MLflow** (http://localhost:5000) → expérience `observatoire_hausse_prix_24h` : comparer les 3 runs
   (AUC-PR, rappel…), ouvrir `importance_variables.json`, onglet Models → alias `production`.
 - Montrer le cube : Superset → onglet 3 → tableau croisé région × année.
 - Expliquer la cible (hausse dans les 24 h) et l'absence de fuite de données (variables connues à t).
 
-## 6. Restitution (2 min) — Sara
+## 6. Restitution (1 min 30) — Sara
 - **Grafana** (http://localhost:3000) : écran temps réel ; changer le carburant / département ;
   montrer les hausses et baisses détectées en direct.
 - **Superset** (http://localhost:8088) : onglet 1 (meilleur prix maintenant, carte), onglet 2 (stations à risque).
   Se connecter avec le compte `analyste` pour montrer l'accès en lecture seule.
 
-## 7. Orchestration et gouvernance (2 min) — Sara
+## 7. Orchestration et gouvernance (1 min 30) — Sara
 - **Airflow** (http://localhost:8080) : DAG `observatoire_chaine_batch` (vue Graph), dernier run vert.
 - **OpenMetadata** (http://localhost:8585) : rechercher `fait_prix_jour` (Delta, Gold) → description, tags Couche.Gold +
   RGPD.DonneePublique, onglet Lineage (Kafka → Bronze → Silver → Gold → PostgreSQL), glossaire.
