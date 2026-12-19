@@ -1,10 +1,10 @@
 """
-Assemble le dossier à remettre dans livrables/ : fiche de proposition, rapport, présentation, code.
-La fiche de contribution individuelle et la démonstration sont préparées par le trinôme.
+Génère le rapport technique à remettre dans livrables/ (Word, table des matières et numéros de page à jour).
+Le code est remis par le dépôt GitHub ; la présentation et les fiches de contribution sont préparées par le trinôme.
 
   python docs/generer_livrables.py
 
-Prérequis : pandoc, Microsoft Word (conversion PDF), Google Chrome (présentation en PDF), git.
+Prérequis : pandoc et Microsoft Word.
 """
 import os
 import pathlib
@@ -16,7 +16,6 @@ import zipfile
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 DOCS, SORTIE = RACINE / "docs", RACINE / "livrables"
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 
 def fiche(source, docx):
@@ -53,46 +52,13 @@ def word_vers_pdf(*docx):
     subprocess.run(["powershell", "-NoProfile", "-Command", "\n".join(lignes)], check=True)
 
 
-def presentation(pdf):
-    """Assemble les diapositives en une page HTML imprimable, puis en PDF (une diapositive par page)."""
-    import json
-    d = DOCS / "presentation"
-    ordre = json.loads((d / "deck.json").read_text(encoding="utf-8"))["order"]
-    fleches = {"right": "0,35 65,35 65,10 100,50 65,90 65,65 0,65", "left": "100,35 35,35 35,10 0,50 35,90 35,65 100,65",
-               "down": "35,0 35,60 10,60 50,100 90,60 65,60 65,0"}
-    css = (d / "deck.css").read_text(encoding="utf-8")
-    css += "@page{size:1920px 1080px;margin:0}html,body{margin:0}aside{display:none}section{position:relative;" \
-           "width:1920px;height:1080px;overflow:hidden;break-after:page;break-inside:avoid}" \
-           "*{animation:none!important;-webkit-print-color-adjust:exact}table{border-collapse:collapse}" \
-           "th,td{padding:12px 16px;border-bottom:1px solid #C9D3D6;text-align:left}" \
-           "x-shape{display:block}" + "".join(
-               f'x-shape[kind="arrow-{k}"]{{clip-path:polygon({",".join(" ".join(v + "%" for v in p.split(",")) for p in pts.split())})}}'
-               for k, pts in fleches.items())
-    corps = "".join((d / "slides" / f"{s}.html").read_text(encoding="utf-8") for s in ordre)
-    html = SORTIE / "_presentation.html"
-    html.write_text('<!doctype html><html lang="fr"><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.'
-                    'googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@300..700&display=swap">'
-                    f"<style>{css}</style><body>{corps}</body></html>", encoding="utf-8")
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=8000",
-                    f"--print-to-pdf={pdf}", html.as_uri()], check=True, capture_output=True, timeout=90)
-    html.unlink()
-    print(f"{pdf.name} : {len(ordre)} diapositives")
-
-
 def main():
     SORTIE.mkdir(exist_ok=True)
     rapport = SORTIE / "2_Rapport_technique.docx"
     subprocess.run([sys.executable, str(DOCS / "rapport" / "build_rapport.py")], check=True)
     shutil.copy(DOCS / "rapport" / "Rapport_Observatoire_Carburants.docx", rapport)
-    proposition = SORTIE / "1_Fiche_de_proposition.docx"
-    fiche(DOCS / "fiches" / "proposition.md", proposition)
-    word_vers_pdf(rapport, proposition)
-    presentation(SORTIE / "3_Presentation.pdf")
-    # Code : uniquement les fichiers suivis par Git (le fichier .env et ses mots de passe n'y sont jamais)
-    subprocess.run(["git", "archive", "--prefix=observatoire-carburants/", "-o",
-                    str(SORTIE / "4_Code_source.zip"), "HEAD"], cwd=RACINE, check=True)
-    subprocess.run(["git", "bundle", "create", str(SORTIE / "4_Depot_Git_complet.bundle"), "HEAD", "main"],
-                   cwd=RACINE, check=True, capture_output=True)
+    word_vers_pdf(rapport)
+    rapport.with_suffix(".pdf").unlink()      # un seul fichier par livrable
     for f in sorted(os.listdir(SORTIE)):
         print(f"  {f}  {os.path.getsize(SORTIE / f) / 1e6:.1f} Mo")
 

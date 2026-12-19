@@ -31,6 +31,21 @@ def corps_markdown() -> tuple[str, str, str]:
     return trinome, professeure, corps
 
 
+LOGO = os.path.join(ICI, "images", "logo_emsi.png")
+LOGO_CX, LOGO_CY = 3420000, 1533500   # 9,5 cm de large, proportions d'origine
+LOGO_XML = (
+    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing>'
+    '<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">'
+    f'<wp:extent cx="{LOGO_CX}" cy="{LOGO_CY}"/><wp:docPr id="9001" name="Logo EMSI" descr="Logo de l\'EMSI"/>'
+    '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+    '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+    '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+    '<pic:nvPicPr><pic:cNvPr id="9001" name="logo_emsi.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+    '<pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rIdLogo"/>'
+    '<a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+    f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{LOGO_CX}" cy="{LOGO_CY}"/></a:xfrm>'
+    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>')
+
 PAGE_A4 = ('<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1247" w:right="1247" w:bottom="1247" '
            'w:left="1247" w:header="708" w:footer="567" w:gutter="0"/>')
 ECHELLES = {"nifi": 0.60, "archi": 1.0, "openmetadata": 1.0}   # taille des images, en part de la largeur de texte (0,86 par défaut)
@@ -88,8 +103,7 @@ def retoucher(docx: str) -> None:
             data = zin.read(item.filename)
             if item.filename == "word/document.xml":
                 xml = data.decode("utf-8")
-                # page de garde : descendre le titre, puis saut de page avant et après la table des matières
-                xml = xml.replace("<w:body>", "<w:body>" + '<w:p/>' * 8, 1)
+                # saut de page avant et après la table des matières
                 xml = xml.replace("<w:sdt>", SAUT_PAGE + "<w:sdt>", 1)
                 avant, apres = xml.split("</w:sdt>", 1)   # saut porté par le premier titre : pas de page blanche
                 apres = apres.replace("<w:pPr>", "<w:pPr>@@", 1)
@@ -108,8 +122,16 @@ def retoucher(docx: str) -> None:
                 xml = re.sub(r"<w:p><w:pPr>(?:(?!</w:pPr>).)*</w:pPr>(?=<w:r><w:rPr>(?:(?!</w:rPr>).)*<w:i ?/>"
                              r"(?:(?!</w:rPr>).)*</w:rPr><w:t[^>]*>Figure \d)",
                              '<w:p><w:pPr><w:pStyle w:val="BodyText"/><w:jc w:val="center"/></w:pPr>', xml)
+                # page de garde : logo de l'école en haut, puis titre plus bas
+                xml = xml.replace("<w:body>", "<w:body>" + LOGO_XML + '<w:p/>' * 6, 1)
                 data = xml.encode("utf-8")
+            elif item.filename == "word/_rels/document.xml.rels":
+                data = data.replace(b"</Relationships>", b'<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/'
+                                    b'officeDocument/2006/relationships/image" Target="media/logo_emsi.png"/></Relationships>')
+            elif item.filename == "[Content_Types].xml" and b'Extension="png"' not in data:
+                data = data.replace(b"<Default ", b'<Default Extension="png" ContentType="image/png"/><Default ', 1)
             zout.writestr(item, data)
+        zout.write(LOGO, "word/media/logo_emsi.png")
     shutil.move(tmp, docx)
 
 
