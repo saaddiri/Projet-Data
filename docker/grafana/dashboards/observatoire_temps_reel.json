@@ -4,7 +4,7 @@
  "tags": [
   "observatoire"
  ],
- "timezone": "browser",
+ "timezone": "Europe/Paris",
  "refresh": "1m",
  "time": {
   "from": "now-24h",
@@ -123,7 +123,15 @@
      "format": "table",
      "rawSql": "SELECT count(DISTINCT station_id) AS stations FROM rt.prix_actuels WHERE maj_ts > now() - interval '7 days'"
     }
-   ]
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "blue"
+     }
+    }
+   }
   },
   {
    "id": 3,
@@ -156,7 +164,7 @@
     "defaults": {
      "color": {
       "mode": "fixed",
-      "fixedColor": "red"
+      "fixedColor": "orange"
      }
     }
    }
@@ -351,7 +359,12 @@
        "longitude": "longitude"
       }
      }
-    ]
+    ],
+    "basemap": {
+     "type": "osm-standard",
+     "name": "OpenStreetMap",
+     "config": {}
+    }
    },
    "fieldConfig": {
     "defaults": {
@@ -387,7 +400,7 @@
      "rawQuery": true,
      "editorMode": "code",
      "format": "time_series",
-     "rawSql": "SELECT mesure_ts AS time, carburant, prix_moyen FROM rt.prix_moyens_national WHERE $__timeFilter(mesure_ts) ORDER BY 1"
+     "rawSql": "SELECT (mesure_ts AT TIME ZONE 'Europe/Paris') AS time, carburant, prix_moyen FROM rt.prix_moyens_national WHERE $__timeFilter((mesure_ts AT TIME ZONE 'Europe/Paris')) ORDER BY 1"
     }
    ],
    "fieldConfig": {
@@ -421,7 +434,7 @@
      "rawQuery": true,
      "editorMode": "code",
      "format": "time_series",
-     "rawSql": "SELECT traite_le AS time, nb_messages AS messages, nb_changements AS changements, nb_quarantaine AS quarantaine FROM monitoring.streaming_batches WHERE $__timeFilter(traite_le) ORDER BY 1"
+     "rawSql": "SELECT (traite_le AT TIME ZONE 'Europe/Paris') AS time, nb_messages AS messages, nb_changements AS changements, nb_quarantaine AS quarantaine FROM monitoring.streaming_batches WHERE $__timeFilter((traite_le AT TIME ZONE 'Europe/Paris')) ORDER BY 1"
     }
    ],
    "fieldConfig": {

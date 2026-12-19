@@ -208,7 +208,7 @@ services:
     volumes: *platform-volumes
     ports:
       - "127.0.0.1:4040:4040"
-    mem_limit: 1600m
+    mem_limit: 2200m   # JVM 1 Go + Python Great Expectations
 
   # --------------------------------------------------------------- batch ---
   airflow:

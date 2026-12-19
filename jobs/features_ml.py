@@ -8,6 +8,7 @@ from pyspark.sql import functions as F
 
 from common.config import GOLD_DIM_STATION, GOLD_FEATURES_ML, SILVER_PRIX, SILVER_PRIX_TEMPS_REEL
 from common.features import construire
+from common.service import fusionner
 from common.spark import delta_exists, get_spark
 
 
@@ -15,8 +16,8 @@ def evenements(spark):
     cols = ["station_id", "carburant", "prix", "maj_ts"]
     ev = spark.read.format("delta").load(SILVER_PRIX).select(*cols)
     if delta_exists(spark, SILVER_PRIX_TEMPS_REEL):
-        ev = ev.unionByName(spark.read.format("delta").load(SILVER_PRIX_TEMPS_REEL).select(*cols))
-    return ev.dropDuplicates(["station_id", "carburant", "maj_ts"])
+        ev = fusionner(ev, spark.read.format("delta").load(SILVER_PRIX_TEMPS_REEL).select(*cols))
+    return ev
 
 
 def main(nb_jours: int):

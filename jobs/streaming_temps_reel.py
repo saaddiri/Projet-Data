@@ -14,6 +14,7 @@ Remarque : l'API indique « +00:00 » mais l'horodatage est en réalité l'heure
 """
 import time
 
+import great_expectations as gx
 from delta.tables import DeltaTable
 from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
@@ -21,7 +22,8 @@ from pyspark.sql import types as T
 
 from common.config import (BRONZE_PRIX_TEMPS_REEL, CHECKPOINTS, KAFKA_BOOTSTRAP, KAFKA_TOPIC,
                            LAKEHOUSE, PRIX_MAX, PRIX_MIN, SILVER_PRIX_TEMPS_REEL, SILVER_QUARANTAINE)
-from common.spark import delta_exists, get_spark, write_dwh
+from common.quality import valider
+from common.spark import delta_exists, get_spark, read_dwh, write_dwh
 
 SILVER_PRIX_ACTUELS_RT = f"{LAKEHOUSE}/silver/prix_actuels_rt"
 FUELS = {"gazole": ("Gazole", 1), "sp95": ("SP95", 2), "e85": ("E85", 3),
@@ -62,6 +64,24 @@ def parse(batch: DataFrame) -> DataFrame:
             .drop("maj_raw"))
 
 
+def controler_entree(rows: DataFrame) -> None:
+    """Great Expectations à l'entrée de Silver, mêmes règles que le chemin batch (bornes de common/config).
+    Mesure non bloquante : arrêter le flux ferait perdre la fraîcheur ; les prix hors bornes sont de toute
+    façon isolés en quarantaine juste après, et une panne du contrôle ne doit pas couper le temps réel."""
+    try:
+        valider(spark, rows, "bronze_prix_temps_reel", [
+            gx.expectations.ExpectColumnValuesToNotBeNull(column="station_id"),
+            gx.expectations.ExpectColumnValuesToNotBeNull(column="maj_ts", mostly=0.999),
+            gx.expectations.ExpectColumnValuesToBeBetween(column="prix", min_value=PRIX_MIN, max_value=PRIX_MAX,
+                                                          mostly=0.995),
+            gx.expectations.ExpectColumnValuesToBeInSet(column="carburant",
+                                                        value_set=[lbl for lbl, _ in FUELS.values()]),
+            gx.expectations.ExpectColumnValuesToMatchRegex(column="cp", regex=r"^\d{5}$", mostly=0.999),
+        ])
+    except Exception as e:  # noqa: BLE001
+        print(f"[qualité] contrôle du flux impossible : {e.__class__.__name__}: {e}", flush=True)
+
+
 def process_batch(batch: DataFrame, batch_id: int) -> None:
     t0 = time.time()
     batch = batch.persist()
@@ -77,6 +97,7 @@ def process_batch(batch: DataFrame, batch_id: int) -> None:
 
     # 2. Parsing + contrôle des bornes (les rejets vont en quarantaine)
     rows = parse(batch).persist()
+    controler_entree(rows)
     invalides = rows.where(~F.col("prix").between(PRIX_MIN, PRIX_MAX))
     nb_quarantaine = invalides.count()
     if nb_quarantaine:
@@ -100,7 +121,13 @@ def process_batch(batch: DataFrame, batch_id: int) -> None:
                                "ancien_prix", F.col("prix").alias("nouveau_prix"),
                                F.round(F.col("prix") - F.col("ancien_prix"), 3).alias("variation"),
                                F.when(F.col("prix") > F.col("ancien_prix"), "hausse").otherwise("baisse").alias("sens"),
-                               "maj_ts", F.current_timestamp().alias("detecte_le"))).persist()
+                               "maj_ts", F.current_timestamp().alias("detecte_le")))
+        # Rejeu d'un micro-batch interrompu (redémarrage) : ne pas republier les changements déjà écrits
+        if read_dwh(spark, "SELECT to_regclass('rt.changements_prix')::text AS t").first().t:
+            deja = read_dwh(spark, "SELECT station_id, carburant, maj_ts FROM rt.changements_prix "
+                                   "WHERE detecte_le > localtimestamp - interval '2 days'")
+            changements = changements.join(deja, ["station_id", "carburant", "maj_ts"], "left_anti")
+        changements = changements.persist()
         nb_changements = changements.count()
         if nb_changements:
             write_dwh(changements, "rt.changements_prix", mode="append")

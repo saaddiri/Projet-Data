@@ -1,7 +1,8 @@
 """
 Couche GOLD — modèle analytique (étoile) + cube Spark SQL + couche de service.
 
-Vue de service Lambda : prix = silver/prix (batch) ∪ silver/prix_temps_reel (speed), dédoublonnés.
+Vue de service Lambda : silver/prix (batch, fait foi) ∪ relevés de silver/prix_temps_reel absents du batch
+(règle dans common/service.py ; bilan mesuré à chaque exécution dans gold/reconciliation_lambda).
 
 Tables Delta produites (gold/…) :
   dim_station, dim_carburant, dim_temps       dimensions
@@ -17,6 +18,7 @@ from pyspark.sql import functions as F
 from common.config import (CARBURANTS, GOLD, GOLD_CUBE_PRIX, GOLD_DIM_CARBURANT, GOLD_DIM_STATION,
                            GOLD_DIM_TEMPS, GOLD_FAIT_PRIX_JOUR, GOLD_PRIX_ACTUELS, SILVER_PRIX,
                            SILVER_PRIX_TEMPS_REEL, SILVER_STATIONS)
+from common.service import bilan_reconciliation, fusionner
 from common.spark import delta_exists, get_spark, write_dwh
 
 TYPES = {"Gazole": "Diesel", "SP95": "Essence", "SP98": "Essence", "E10": "Essence (10 % éthanol)",
@@ -36,9 +38,15 @@ def main():
     cols = ["station_id", "carburant", "carburant_id", "prix", "maj_ts", "source"]
     prix = spark.read.format("delta").load(SILVER_PRIX).select(*cols)
     if delta_exists(spark, SILVER_PRIX_TEMPS_REEL):
-        prix = prix.unionByName(spark.read.format("delta").load(SILVER_PRIX_TEMPS_REEL).select(*cols))
-    prix = (prix.dropDuplicates(["station_id", "carburant", "maj_ts"])
-            .withColumn("date_maj", F.to_date("maj_ts"))
+        flux = spark.read.format("delta").load(SILVER_PRIX_TEMPS_REEL)
+        temps_reel = flux.select(*cols)
+        bilan = bilan_reconciliation(prix, temps_reel, flux.agg(F.min("ingestion_ts")).first()[0])
+        bilan.write.format("delta").mode("append").save(f"{GOLD}/reconciliation_lambda")
+        bilan = spark.read.format("delta").load(f"{GOLD}/reconciliation_lambda").orderBy(F.desc("calcule_le")).limit(1)
+        write_dwh(bilan, "monitoring.reconciliation_lambda", mode="append")
+        print("Réconciliation Lambda :", bilan.first().asDict(), flush=True)
+        prix = fusionner(prix, temps_reel)
+    prix = (prix.withColumn("date_maj", F.to_date("maj_ts"))
             .persist(StorageLevel.MEMORY_AND_DISK))
     prix.createOrReplaceTempView("prix")
 

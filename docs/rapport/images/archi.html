@@ -1,0 +1,23 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1400px;padding:24px;background:#fff;font-family:Arial;color:#132228;font-size:21px;line-height:1.25}
+.lane{border:2px solid #C9D3D6;border-radius:14px;padding:14px 16px;margin-bottom:12px}.t{font-weight:700;color:#A3510D;margin-bottom:10px}
+.r{display:flex;align-items:stretch;gap:8px}.n{flex:1;background:#F1F5F5;border:1.5px solid #9AA9AE;border-radius:10px;padding:10px 12px}.n b{display:block}.n span{font-size:18px;color:#3F4E54}
+.a{align-self:center;font-size:30px;color:#2A9D8F;font-weight:700;flex:none}.d{text-align:center;font-size:28px;line-height:1;color:#2A9D8F;font-weight:700;margin:-4px 0 8px}
+.b{background:#F3E0CC;border-color:#B98452}.s{background:#E3E7EA;border-color:#7F8E95}.g{background:#F6EBC4;border-color:#B99A3B}.k{background:#DCEDEA;border-color:#2A9D8F}
+</style><body>
+<div class="lane"><div class="t">Chemin temps réel (vitesse) : toutes les 10 minutes</div><div class="r">
+<div class="n"><b>API publique</b><span>JSON, ≈ 9 850 stations</span></div><div class="a">→</div><div class="n"><b>NiFi</b><span>1 message par station</span></div><div class="a">→</div>
+<div class="n"><b>Kafka</b><span>3 partitions, 7 jours</span></div><div class="a">→</div><div class="n"><b>Spark Streaming</b><span>micro-lots de 30 s</span></div><div class="a">→</div>
+<div class="n b"><b>Bronze</b><span>message brut + offset</span></div><div class="a">→</div><div class="n s"><b>Silver</b><span>contrôle, MERGE</span></div></div></div>
+<div class="lane"><div class="t">Chemin batch : chaque nuit à 5 h 30, historique depuis 2024</div><div class="r">
+<div class="n"><b>Archives XML</b><span>3 années, 1,1 Go</span></div><div class="a">→</div><div class="n"><b>NiFi</b><span>téléchargement</span></div><div class="a">→</div>
+<div class="n"><b>Atterrissage</b><span>fichiers bruts</span></div><div class="a">→</div><div class="n"><b>Spark batch</b><span>lancé par Airflow</span></div><div class="a">→</div>
+<div class="n b"><b>Bronze</b><span>brut + fichier source</span></div><div class="a">→</div><div class="n s"><b>Silver</b><span>contrôle, dédoublonnage</span></div></div></div>
+<div class="d">↓ &nbsp; ↓</div>
+<div class="lane" style="border-color:#B99A3B"><div class="t">Gold : réconciliation des deux chemins (le batch fait foi, le temps réel comble ce qui manque)</div><div class="r">
+<div class="n g"><b>Modèle en étoile</b><span>faits et 3 dimensions</span></div><div class="n g"><b>Cube Spark SQL</b><span>CUBE et ROLLUP</span></div><div class="n g"><b>Indicateurs</b><span>prix actuels, évolutions</span></div>
+<div class="n g"><b>Variables ML</b><span>16 indicateurs</span></div><div class="a">→</div><div class="n k"><b>Spark MLlib</b><span>3 modèles, prédictions</span></div></div></div>
+<div class="d">↓</div>
+<div class="lane"><div class="t">Service et restitution</div><div class="r"><div class="n"><b>PostgreSQL</b><span>entrepôt, compte lecteur</span></div><div class="a">→</div><div class="n k"><b>Superset</b><span>tableau de bord métier</span></div><div class="n k"><b>Grafana</b><span>surveillance temps réel</span></div></div></div>
+<div class="lane" style="margin:0"><div class="t">Transverse</div><div class="r"><div class="n"><b>Airflow</b><span>orchestration</span></div><div class="n"><b>Great Expectations</b><span>entrée et sortie de Silver</span></div><div class="n"><b>MLflow</b><span>suivi et registre</span></div><div class="n"><b>OpenMetadata</b><span>catalogue et lignage</span></div></div></div>
+</body></html>

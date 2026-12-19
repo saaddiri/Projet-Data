@@ -1,7 +1,8 @@
 # Observatoire des prix des carburants en temps réel
 
 Plateforme décisionnelle Big Data (architecture **Lambda**) sur les prix des carburants en France.
-Projet Processus Décisionnel Big Data — EMSI — 2026-2027 — trinôme : [ton nom], Sara NAIM, Aicha ELHAMAOUI.
+Projet Processus Décisionnel Big Data — EMSI — 2026-2027 — trinôme : Saad DIRI, Sara NAIM, Aicha ELHAMAOUI —
+professeure : Lamia KARIM.
 
 - **Où faire le plein au meilleur prix maintenant ?** → prix temps réel (toutes les 10 min)
 - **Le prix d'une station va-t-il augmenter dans les 24 h ?** → modèle Spark MLlib suivi dans MLflow
@@ -9,15 +10,11 @@ Projet Processus Décisionnel Big Data — EMSI — 2026-2027 — trinôme : [to
 
 ## Architecture
 
-```
- API Opendatasoft ──NiFi (10 min)──► Kafka ──► Spark Structured Streaming ─┐        CHEMIN TEMPS RÉEL
-                                                                            ▼
-                                                     Delta Lake : BRONZE → SILVER → GOLD ──► PostgreSQL (dwh)
-                                                                            ▲                 ├─► Superset (métier)
- Archives XML 2024→ ──NiFi──► landing ──► Spark batch ──────────────────────┘                 └─► Grafana (temps réel)
-                                                                                                    CHEMIN BATCH
- Great Expectations (qualité) · Spark MLlib + MLflow (ML) · Airflow (orchestration) · OpenMetadata (catalogue)
-```
+![Schéma d'architecture](docs/rapport/images/archi.png)
+
+Les deux chemins sont réconciliés dans Gold (`jobs/common/service.py`) : **le batch fait foi, le temps réel comble ce qui
+manque**. Le résultat est mesuré à chaque exécution dans `monitoring.reconciliation_lambda`. La justification de Lambda
+par rapport à Kappa figure au § 3 du [rapport](docs/rapport/rapport.md).
 
 | Couche | Tables Delta (`/data/lakehouse`) |
 |--------|----------------------------------|
@@ -77,25 +74,28 @@ docker-compose.yml        plateforme complète (profils)
 docker/                   image plateforme, init PostgreSQL, config Superset / Grafana
 nifi/deploy_flow.py       flux NiFi « as code » (API REST)
 jobs/                     jobs Spark : streaming, bronze, silver, gold, features, ML, maintenance
-jobs/common/              configuration, session Spark, qualité (Great Expectations), variables ML
+jobs/common/              configuration, session Spark, qualité, réconciliation Lambda, variables ML
 dags/                     DAGs Airflow
 superset/                 dashboard Superset « as code »
 governance/               catalogue OpenMetadata, descriptions, RGPD et sécurité
 tests/                    tests automatiques (pytest) : transformations Spark, cible ML, DAGs
 .github/workflows/ci.yml  intégration continue GitHub Actions (ruff, tests, docker compose config)
+scripts/jeu_de_donnees.py télécharge l'historique complet ou régénère l'échantillon
+jeu_de_donnees/           échantillon réel : 100 stations (XML, CSV) et 100 messages de l'API (JSON)
 docs/                     cadrage, rapport, présentation
 ```
 
 ## Tests et intégration continue
 
-12 tests `pytest` vérifient les transformations critiques : conversion des prix et des dates (Silver),
-lecture des messages de l'API (flux temps réel), départements et Corse 2A/2B, construction de la cible
+18 tests `pytest` vérifient les transformations critiques : conversion des prix et des dates (Silver),
+lecture des messages de l'API (flux temps réel), départements et Corse 2A/2B, réconciliation des deux chemins Lambda, construction de la cible
 « hausse dans les 24 h » **sans fuite de données**, et chargement des DAG Airflow.
-À chaque `push` sur GitHub, le workflow `.github/workflows/ci.yml` les relance avec l'analyse statique `ruff`.
+Une fois le dépôt sur GitHub, le workflow `.github/workflows/ci.yml` les relancera à chaque `push`, avec l'analyse statique `ruff`.
 
 Lancer les tests en local, dans l'image de la plateforme (PowerShell) :
 ```powershell
 docker compose --profile batch run --rm --no-deps -v ${PWD}/tests:/opt/project/tests:ro --entrypoint bash airflow -c "/opt/spark-venv/bin/pip install -q pytest && /opt/spark-venv/bin/python -m pytest -q -p no:cacheprovider /opt/project/tests --ignore=/opt/project/tests/test_dags.py"
+docker compose --profile batch run --rm --no-deps -v ${PWD}/tests:/opt/project/tests:ro -v ${PWD}/dags:/opt/project/dags:ro --entrypoint bash airflow -c "pip install -q pytest && python -m pytest -q -p no:cacheprovider /opt/project/tests/test_dags.py"
 ```
 
 ## Source des données

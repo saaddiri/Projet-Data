@@ -46,5 +46,5 @@
 <p class="chip">MLflow versionne les modèles</p>
 <p class="chip">OpenMetadata documente</p>
 </div>
-<aside>Intervenant : [ton nom]. La couche vitesse sert le « maintenant », la couche batch garantit un historique complet et corrigé. Les deux écrivent dans Delta Lake ; la vue de service unit l’historique et le temps réel en supprimant les doublons. Tout tourne dans Docker Compose.</aside>
+<aside>Présenté par : Saad Diri. La couche vitesse sert le « maintenant », la couche batch garantit un historique complet et corrigé. Pourquoi pas Kappa : l’historique existe sous forme d’archives XML et non de flux, l’API ne donne que l’état courant, et Kafka ne garde que 7 jours. Limite assumée : deux chemins à maintenir ; les règles communes sont donc écrites une seule fois dans jobs/common. Technologies : NiFi 1.28, Kafka KRaft, Spark 3.5, Delta 3.3, Great Expectations 1.5, MLflow 2.19, Airflow 2.9, Superset 4.1, Grafana 11.4, OpenMetadata 2.1. Tout tourne dans Docker Compose, en profils, sur 8 Go.</aside>
 </section>

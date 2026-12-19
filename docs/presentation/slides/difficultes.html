@@ -10,16 +10,16 @@
 </div>
 <div class="card rise" style="--i:1">
 <h3>8 Go de mémoire pour 15 services</h3>
-<p class="small">Profils Docker Compose : chaque groupe de services ne démarre que lorsqu’il sert.</p>
+<p class="small">Profils Docker Compose, un seul traitement Spark à la fois, mémoire plafonnée par service.</p>
 </div>
 <div class="card rise" style="--i:2">
-<h3>Des versions incompatibles</h3>
-<p class="small">Spark, Great Expectations et MLflow dans un environnement Python isolé, aux versions épinglées.</p>
+<h3>Un modèle muet en production</h3>
+<p class="small">0,2 % d’alertes : les variables étaient calculées autrement qu’à l’entraînement. Une fonction commune et un test ont réglé l’écart.</p>
 </div>
 <div class="card rise" style="--i:3">
 <h3>Des hausses rares</h3>
 <p class="small">12 % d’exemples positifs : pondération des classes, et AUC-PR plutôt que l’exactitude, trompeuse ici.</p>
 </div>
 </div>
-<aside>Chacun présente la difficulté de son périmètre. Exemple pour les versions : PySpark 3.5 a besoin de distutils, absent de Python 3.12 ; MLflow 2.19 ne fonctionne pas avec SQLAlchemy 2.1.</aside>
+<aside>Chacun présente la difficulté de son périmètre. Modèle muet : les compteurs sur 30 jours partaient d’un historique tronqué ; après 31 jours de préchauffage, entre 6 et 8 % d’alertes. Autre exemple, les versions : PySpark 3.5 a besoin de distutils, absent de Python 3.12.</aside>
 </section>

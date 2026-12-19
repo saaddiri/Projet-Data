@@ -1,18 +1,18 @@
 <section id="ml-resultats" lang="fr">
 <div class="head">
 <p class="eyebrow">Résultats · jeu de test de 815 415 photos</p>
-<h2>La forêt aléatoire détecte 61 % des hausses</h2>
+<h2>La forêt aléatoire détecte 54 % des hausses</h2>
 </div>
 <table class="big">
 <tr><th style="width:34%">Modèle</th><th style="text-align:right">AUC-ROC</th><th style="text-align:right">AUC-PR</th><th style="text-align:right">Précision</th><th style="text-align:right">Rappel</th><th style="text-align:right">F1</th></tr>
-<tr><td>Régression logistique</td><td style="text-align:right">0,796</td><td style="text-align:right">0,184</td><td style="text-align:right">20,8 %</td><td style="text-align:right">38,4 %</td><td style="text-align:right">0,270</td></tr>
-<tr><td class="hl">Forêt aléatoire · retenue</td><td class="hl" style="text-align:right">0,839</td><td class="hl" style="text-align:right">0,228</td><td class="hl" style="text-align:right">20,9 %</td><td class="hl" style="text-align:right">61,4 %</td><td class="hl" style="text-align:right">0,312</td></tr>
-<tr><td>Gradient boosting</td><td style="text-align:right">0,835</td><td style="text-align:right">0,216</td><td style="text-align:right">19,6 %</td><td style="text-align:right">62,3 %</td><td style="text-align:right">0,298</td></tr>
+<tr><td>Régression logistique</td><td style="text-align:right">0,794</td><td style="text-align:right">0,183</td><td style="text-align:right">22,3 %</td><td style="text-align:right">30,4 %</td><td style="text-align:right">0,258</td></tr>
+<tr><td class="hl">Forêt aléatoire · retenue</td><td class="hl" style="text-align:right">0,832</td><td class="hl" style="text-align:right">0,221</td><td class="hl" style="text-align:right">21,3 %</td><td class="hl" style="text-align:right">54,3 %</td><td class="hl" style="text-align:right">0,306</td></tr>
+<tr><td>Gradient boosting</td><td style="text-align:right">0,830</td><td style="text-align:right">0,203</td><td style="text-align:right">19,8 %</td><td style="text-align:right">56,4 %</td><td style="text-align:right">0,293</td></tr>
 </table>
 <div class="row3">
 <div class="card tight rise" style="--i:0">
-<h3>4 fois mieux que le hasard</h3>
-<p class="small">Le test ne compte que 5,7 % de hausses : le hasard donnerait une AUC-PR de 0,057.</p>
+<h3>3,9 fois mieux que le hasard</h3>
+<p class="small">Le test ne compte que 5,7 % de hausses : le hasard donnerait une AUC‑PR de 0,057.</p>
 </div>
 <div class="card tight rise" style="--i:1">
 <h3>1 alerte sur 5 est juste</h3>
@@ -20,8 +20,8 @@
 </div>
 <div class="card tight rise" style="--i:2">
 <h3>En production via MLflow</h3>
-<p class="small">Version 2 du modèle, alias « production », prédictions recalculées chaque heure.</p>
+<p class="small">Version 9 du modèle, alias « production », prédictions recalculées chaque heure.</p>
 </div>
 </div>
-<aside>Intervenante : Aicha Elhamaoui. Matrice de confusion de la forêt : 28 617 vrais positifs, 108 429 faux positifs, 18 017 faux négatifs, 660 352 vrais négatifs. Les trois essais sont tracés dans l’expérience MLflow observatoire_hausse_prix_24h.</aside>
+<aside>Présenté par : Aicha Elhamaoui. Matrice de confusion de la forêt : 25 333 vrais positifs, 93 548 faux positifs, 21 301 faux négatifs, 675 233 vrais négatifs. Les trois essais sont tracés dans l’expérience MLflow observatoire_hausse_prix_24h.</aside>
 </section>

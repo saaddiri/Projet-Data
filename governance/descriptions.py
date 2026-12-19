@@ -30,6 +30,8 @@ TABLES = {
     "predictions_hausse_24h": "GOLD — probabilité de hausse du prix dans les 24 h (modèle Spark MLlib en production).",
     "predictions_historique": "GOLD — historique de toutes les prédictions (suivi de la performance du modèle).",
     "qualite_resultats": "MONITORING — résultat de chaque attente Great Expectations à chaque exécution.",
+    "reconciliation_lambda": "MONITORING — réconciliation des chemins batch et temps réel, mesurée à chaque calcul "
+                             "de Gold : relevés communs, accord des prix, apport de chaque chemin.",
     # PostgreSQL
     "changements_prix": "SERVICE (temps réel) — hausses et baisses détectées en direct par le streaming.",
     "prix_moyens_national": "SERVICE (temps réel) — prix moyen national par carburant à chaque micro-batch.",
@@ -37,6 +39,10 @@ TABLES = {
 }
 
 COLONNES = {
+    "releves_communs": "Relevés présents dans les deux chemins (même station, carburant et horodatage)",
+    "communs_meme_prix": "Relevés communs dont le prix est identique dans les deux chemins",
+    "ajoutes_par_temps_reel": "Relevés apportés par le temps réel, absents de l'archive",
+    "batch_seul_depuis_demarrage": "Relevés de l'archive postérieurs au démarrage du flux et jamais vus par lui",
     "station_id": "Identifiant officiel du point de vente (pdv)",
     "carburant": "Libellé du carburant (Gazole, SP95, SP98, E10, E85, GPLc)",
     "carburant_id": "Identifiant officiel du carburant (1 à 6)",

@@ -2,7 +2,7 @@
 
 **Observatoire des prix des carburants en temps réel**
 Projet Processus Décisionnel Big Data — EMSI — 2026-2027
-Trinôme : [ton nom], Sara NAIM, Aicha ELHAMAOUI
+Trinôme : Saad DIRI, Sara NAIM, Aicha ELHAMAOUI. Professeure : Lamia KARIM
 
 ---
 
@@ -59,12 +59,12 @@ Carburants : Gazole (1), SP95 (2), E85 (3), GPLc (4), E10 (5), SP98 (6).
 
 ## 5. Répartition des rôles du trinôme
 
-| Membre | Responsabilité principale | Étapes du cahier des charges |
+| Membre | Volet (cahier des charges) | Contenu |
 |--------|---------------------------|------------------------------|
-| **[ton nom]** — chef de projet / ingénieur plateforme | Environnement Docker, ingestion NiFi + Kafka, Spark Streaming, orchestration Airflow | 2, 3, 8 |
-| **Sara NAIM** — ingénieure data / gouvernance | Lakehouse Bronze / Silver / Gold, Great Expectations, cube Spark SQL, OpenMetadata, RGPD | 4, 5, 6, 10 |
-| **Aicha ELHAMAOUI** — data scientist / BI | Modèle Spark MLlib, MLflow, dashboard Superset, monitoring Grafana | 7, 9 |
-| **Tous** | Cadrage, rapport, présentation, démonstration | 1, 11 |
+| **Saad DIRI** | Ingestion, lakehouse et qualité | NiFi, Kafka, Spark Streaming, Bronze et Silver, Great Expectations |
+| **Aicha ELHAMAOUI** | Analytics et ML | Gold, cube Spark SQL, variables, Spark MLlib, MLflow |
+| **Sara NAIM** | Orchestration, visualisation et gouvernance | Airflow, Superset, Grafana, OpenMetadata, sécurité, RGPD |
+| **Tous** | Commun | Cadrage, environnement Docker, rapport, présentation, démonstration |
 
 Chaque membre doit savoir expliquer **toute** la chaîne lors de la soutenance, et en détail sa propre partie.
 

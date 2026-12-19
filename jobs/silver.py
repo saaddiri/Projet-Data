@@ -16,6 +16,7 @@ import datetime
 import sys
 
 import great_expectations as gx
+from delta.tables import DeltaTable
 from pyspark import StorageLevel
 from pyspark.sql import Window
 from pyspark.sql import functions as F
@@ -89,6 +90,11 @@ def main(annees):
              .when(F.col("maj_ts") > F.current_timestamp() + F.expr("INTERVAL 1 DAY"), "date_future"))
     marque = typed.withColumn("motif", motif)
     quarantaine = marque.where(F.col("motif").isNotNull())
+    # relance sans doublon : on retire d'abord les rejets déjà enregistrés pour ces années
+    if delta_exists(spark, SILVER_QUARANTAINE):
+        DeltaTable.forPath(spark, SILVER_QUARANTAINE).delete(
+            (F.col("source") == "historique") &
+            (F.col("maj_ts").isNull() | F.year("maj_ts").isin([int(a) for a in annees])))
     (quarantaine.select("station_id", "carburant", "prix", "maj_ts", "motif",
                         F.lit("historique").alias("source"), F.current_timestamp().alias("detecte_le"))
      .write.format("delta").mode("append").save(SILVER_QUARANTAINE))

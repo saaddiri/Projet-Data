@@ -20,3 +20,8 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+# Échantillon de données versionné avec le code
+!jeu_de_donnees/*.xml
+# Dossier à remettre, généré par docs/generer_livrables.py
+livrables/
+a_completer/

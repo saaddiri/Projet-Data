@@ -5,23 +5,23 @@
 </div>
 <div style="display:grid;grid-template-columns:560px 1fr;gap:32px">
 <div class="panel rise" style="--i:0">
-<div class="stat"><p class="num">17 / 17</p><p class="lbl">attentes validées lors de la dernière exécution</p></div>
+<div class="stat"><p class="num">22</p><p class="lbl">règles actives : 17 sur le batch, 5 sur chaque micro-lot du flux</p></div>
 <div class="stat"><p class="num">18</p><p class="lbl">prix hors bornes (0,30 – 4,00 €/L) écartés en quarantaine, avec leur motif</p></div>
 </div>
 <div class="col" style="gap:20px">
 <div class="card tight rise" style="--i:1">
-<h3>Entrée Silver · 8 attentes</h3>
-<p class="small">Non bloquantes, sauf les identifiants obligatoires : une ligne fautive part en quarantaine, la chaîne continue.</p>
+<h3>Entrée Silver · 8 règles batch, 5 règles flux</h3>
+<p class="small">Un prix hors bornes part en quarantaine et la chaîne continue ; un identifiant manquant bloque le batch.</p>
 </div>
 <div class="card tight rise" style="--i:2">
-<h3>Sortie Silver · 6 attentes</h3>
+<h3>Sortie Silver · 6 règles</h3>
 <p class="small">Bloquantes : unicité station × carburant × horodatage, bornes de prix. Un échec arrête la chaîne.</p>
 </div>
 <div class="card tight rise" style="--i:3">
-<h3>Stations · 3 attentes</h3>
+<h3>Stations · 3 règles</h3>
 <p class="small">Identifiant unique et rattachement géographique. Résultats historisés et affichés dans Grafana.</p>
 </div>
 </div>
 </div>
-<aside>Intervenante : Sara Naim. Les résultats sont écrits dans Delta et dans la table monitoring.qualite_resultats de PostgreSQL, que Grafana affiche. Les 3 stations sans région sont signalées sans bloquer.</aside>
+<aside>Présenté par : Saad Diri. Les résultats sont écrits dans Delta et dans la table monitoring.qualite_resultats de PostgreSQL, que Grafana affiche. Les 3 stations sans région sont signalées sans bloquer.</aside>
 </section>
