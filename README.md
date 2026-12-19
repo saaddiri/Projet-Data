@@ -95,7 +95,7 @@ docs/                     cadrage, rapport, présentation
 18 tests `pytest` vérifient les transformations critiques : conversion des prix et des dates (Silver),
 lecture des messages de l'API (flux temps réel), départements et Corse 2A/2B, réconciliation des deux chemins Lambda, construction de la cible
 « hausse dans les 24 h » **sans fuite de données**, et chargement des DAG Airflow.
-Une fois le dépôt sur GitHub, le workflow `.github/workflows/ci.yml` les relancera à chaque `push`, avec l'analyse statique `ruff`.
+Le workflow `.github/workflows/ci.yml` les relance à chaque `push`, avec l'analyse statique `ruff` et la validation du fichier Docker Compose.
 
 Lancer les tests en local, dans l'image de la plateforme (PowerShell) :
 ```powershell

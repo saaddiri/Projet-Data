@@ -159,7 +159,8 @@ par JDBC dans un PostgreSQL `dwh`, avec un compte en lecture seule pour les outi
 
 La machine de développement dispose de 15,4 Go de RAM dont **8 Go alloués à Docker**. Les 13 technologies ne
 peuvent pas tourner simultanément : les services sont regroupés en **profils** (`ingestion`, `streaming`, `batch`,
-`ml`, `viz`, `governance`, `demo`) avec une limite mémoire par conteneur.
+`ml`, `viz`, `governance`, `demo`, et `tools` pour l'interface Kafka, facultative) avec une limite mémoire par
+conteneur.
 
 Une **image « plateforme » unique** (Airflow 2.9 + Java 17 + environnement Python isolé contenant PySpark,
 Delta, Great Expectations et MLflow) sert à trois services (Airflow, streaming, MLflow) : un seul build, et des jobs
@@ -210,16 +211,16 @@ puis publie l'état courant, les changements et des métriques dans PostgreSQL. 
 d'un lot interrompu : identifiant de lot pour Bronze, `MERGE` pour Silver, exclusion des changements déjà
 publiés pour PostgreSQL.
 
-Mesures depuis la mise en route (18 et 19 décembre 2026, 91 micro-lots) :
+Mesures depuis la mise en route (du 18 au 19 décembre 2026, 19 h 10 ; 106 micro-lots) :
 
 | Mesure | Valeur |
 |--------|--------|
-| Messages traités | 699 094 |
-| Changements de prix détectés | 6 077, sans doublon |
-| Durée de traitement d'un micro-lot | médiane 38 s, moyenne 53 s |
+| Messages traités | 807 400 |
+| Changements de prix détectés | 6 242, sans doublon |
+| Durée de traitement d'un micro-lot | médiane 39 s, moyenne 56 s |
 | Prix hors bornes | 0 |
 
-Ces mesures comprennent deux redémarrages du poste. La moyenne dépasse la médiane à cause des lots traités pendant
+Ces mesures comprennent plusieurs redémarrages du poste. La moyenne dépasse la médiane à cause des lots traités pendant
 que la chaîne batch occupait la machine ; le plus long a duré un peu plus de 7 minutes. Après chaque redémarrage, le
 flux a repris là où il s'était arrêté.
 
@@ -290,7 +291,8 @@ l'instant t) est réalisée en éclatant chaque intervalle de validité d'un pri
 | Calendrier / type | jour de la semaine, autoroute, carburant (one-hot) |
 
 ### 9.3 Protocole
-- Jeu : 4 808 668 photos sur 180 jours ; taux de hausse 11,8 % (classes déséquilibrées → pondération).
+- Jeu : 4 808 668 photos sur 180 jours (entraînement du 18 décembre ; la table, recalculée depuis, en compte
+  4 807 956) ; taux de hausse 11,8 % (classes déséquilibrées → pondération).
 - Découpage **temporel** : les 30 derniers jours en test (jamais de futur dans l'apprentissage).
 - Apprentissage sur un échantillon de 1 201 820 photos, antérieures au 16 novembre 2026.
 - Métrique principale : **AUC-PR** (adaptée aux classes déséquilibrées), plus AUC-ROC, précision, rappel, F1.
@@ -380,9 +382,10 @@ petits jeux de données construits à la main :
 | `test_service` | réconciliation Lambda : aucun doublon, le batch fait foi, le temps réel comble les manques |
 | `test_dags` | les 3 DAG se chargent sans erreur, ordre Bronze → Silver → Gold, branche d'entraînement |
 
-Un workflow GitHub Actions (`.github/workflows/ci.yml`) est prêt : il relancera ces tests à chaque `push`, avec une
-analyse statique (`ruff`) et la validation du fichier Docker Compose. À ce stade, les tests ont été exécutés en
-local, dans l'image Docker du projet.
+Le code est publié sur GitHub : <https://github.com/saaddiri/Projet-Data>. À chaque `push`, un workflow GitHub Actions
+(`.github/workflows/ci.yml`) relance ces 18 tests sur une machine neuve, avec une analyse statique (`ruff`) et la
+validation du fichier Docker Compose. Au 19 décembre 2026, les trois contrôles réussissent. Les mêmes tests
+s'exécutent aussi en local, dans l'image Docker du projet.
 
 ## 11. Restitution : Superset et Grafana
 
@@ -471,6 +474,7 @@ clair. Ces choix ne sont acceptables que parce que rien n'est exposé hors du po
 | Fuite de données possible dans le ML | Variables calculées uniquement sur les événements connus à l'instant t, découpage temporel |
 | **Variables différentes entre l'entraînement et la production** : seulement 0,2 % d'alertes en production | Les compteurs sur 30 jours partaient d'un historique tronqué. Ajout de 31 jours de préchauffage dans une fonction commune, et d'un test qui compare les deux calculs ; entre 6 et 8 % d'alertes ensuite |
 | Arrêts par manque de mémoire dans Airflow (Silver, entraînement, maintenance) | Mémoire de Spark redimensionnée, un seul traitement à la fois, dépendances du modèle déclarées (MLflow lançait une seconde machine Java), caches vidés après chaque table |
+| Tests réussis en local mais en échec sur GitHub | Les machines de GitHub sont à l'heure UTC et n'ont pas le JAR de Delta Lake : fuseau fixé dans les tests, JAR téléchargé par le workflow |
 | DAG horaire et DAG de maintenance en pause à leur création | Découvert en vérifiant l'historique d'exécution ; DAG désormais actifs dès leur création |
 | Changements de prix publiés deux fois après un redémarrage du flux au milieu d'un lot | Écriture rendue insensible au rejeu : les changements déjà publiés sont exclus |
 
@@ -503,10 +507,12 @@ unique, testée et mesurée.
 
 ## Annexe : reproduire le projet
 
-1. Copier `.env.example` vers `.env` et choisir les mots de passe.
-2. Démarrer les services par profil ; les commandes figurent dans le `README.md`.
-3. Déployer le flux NiFi (`nifi/deploy_flow.py`), puis lancer le DAG `observatoire_chaine_batch`.
-4. Pour examiner les données sans Docker, un échantillon réel de 100 stations est fourni dans `jeu_de_donnees/` ;
+1. Récupérer le code : `git clone https://github.com/saaddiri/Projet-Data.git`.
+2. Copier `.env.example` vers `.env` et choisir les mots de passe.
+3. Construire puis démarrer les services par profil ; les commandes figurent dans le `README.md`. Ensuite, sous Windows,
+   `scripts/1_Demarrer.cmd` relance les écrans principaux, `2_Catalogue.cmd` OpenMetadata et `3_Arreter.cmd` arrête tout.
+4. Déployer le flux NiFi (`nifi/deploy_flow.py`), puis lancer le DAG `observatoire_chaine_batch`.
+5. Pour examiner les données sans Docker, un échantillon réel de 100 stations est fourni dans `jeu_de_donnees/` ;
    `scripts/jeu_de_donnees.py` le régénère ou télécharge l'historique complet.
 
 Le déroulé de la démonstration en direct est décrit dans `docs/demo_soutenance.md`.
