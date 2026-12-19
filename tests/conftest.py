@@ -1,11 +1,18 @@
 """Session Spark locale partagée par les tests (sans Delta : on teste les transformations pures)."""
 import os
 import sys
+import time
 
 import pytest
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, "jobs"))
+
+# Même fuseau que l'image de la plateforme : collect() rend les dates dans le fuseau de la machine,
+# et les serveurs d'intégration continue sont en UTC.
+os.environ["TZ"] = "Europe/Paris"
+if hasattr(time, "tzset"):
+    time.tzset()
 
 
 @pytest.fixture(scope="session")
