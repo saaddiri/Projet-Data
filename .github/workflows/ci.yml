@@ -30,6 +30,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: docker/platform/requirements-spark.txt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
